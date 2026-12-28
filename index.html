@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Закон Ома для полной цепи. Работа и мощность электрического тока</title>
+<script id="glyph-fix">
+/* glyph-fix: на интерактивных досках без нужных шрифтов символы ⁰¹²…⁻, ₀₁₂…, ∛ показываются квадратиками.
+   Заменяем их обычной разметкой <sup>/<sub> (в SVG — tspan со сдвигом, на canvas — рисуем уменьшенным шрифтом). */
+(function(){
+  const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺⁼⁽⁾ⁿⁱˣʸʳˢᐟ',SUPV='0123456789−+=()nixyrs/';
+  const SUB='₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓ',SUBV='0123456789+−=()aeox';
+  const RX=/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺⁼⁽⁾ⁿⁱˣʸʳˢᐟ]+)|([₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓ]+)|([∛∜])/g;
+  const TEST=/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺⁼⁽⁾ⁿⁱˣʸʳˢᐟ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓ∛∜]/;
+  const conv=(s,A,B)=>s.split('').map(c=>{const i=A.indexOf(c);return i<0?c:B[i];}).join('');
+  const plain=s=>conv(conv(s,SUP,SUPV),SUB,SUBV).replace(/∛/g,'3√').replace(/∜/g,'4√');
+  function segs(s){const r=[];let last=0;s.replace(RX,(m,a,b,c,off)=>{if(off>last)r.push({t:s.slice(last,off),k:''});
+      if(a)r.push({t:conv(a,SUP,SUPV),k:'sup',ri:s[off+m.length]==='√'});else if(b)r.push({t:conv(b,SUB,SUBV),k:'sub'});else{r.push({t:c==='∛'?'3':'4',k:'sup',ri:1});r.push({t:'√',k:''});}
+      last=off+m.length;return m;});if(last<s.length)r.push({t:s.slice(last),k:''});return r;}
+  const SVGNS='http://www.w3.org/2000/svg',SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1,TITLE:1,title:1,NOSCRIPT:1};
+  function fixText(t){const s=t.nodeValue;if(!s||!TEST.test(s))return;const p=t.parentNode;if(!p||SKIP[p.nodeName])return;
+    const svg=p.namespaceURI===SVGNS;
+    if(!svg&&(p.nodeName==='SUP'||p.nodeName==='SUB')){t.nodeValue=plain(s);return;}
+    const f=document.createDocumentFragment();
+    segs(s).forEach(g=>{if(!g.k){f.appendChild(document.createTextNode(g.t));return;}
+      let e;if(svg){e=document.createElementNS(SVGNS,'tspan');e.setAttribute('baseline-shift',g.k==='sup'?'super':'sub');e.setAttribute('font-size','72%');}
+      else{e=document.createElement(g.k);if(g.ri)e.className='gf-ri';}
+      e.textContent=g.t;f.appendChild(e);});
+    p.replaceChild(f,t);}
+  function walk(n){if(!n)return;if(n.nodeType===3){fixText(n);return;}if(n.nodeType!==1||SKIP[n.nodeName])return;
+    const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[];let x;while((x=w.nextNode()))if(TEST.test(x.nodeValue))a.push(x);a.forEach(fixText);}
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fixText(m.target);else m.addedNodes.forEach(walk);}})
+    .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  document.addEventListener('DOMContentLoaded',()=>walk(document.body));
+  /* canvas */
+  const CP=CanvasRenderingContext2D.prototype,oF=CP.fillText,oS=CP.strokeText,oM=CP.measureText;
+  function layout(ctx,s){const f=ctx.font,m=f.match(/(\d+(?:\.\d+)?)px/),fs=m?+m[1]:16,sm=m?f.replace(m[0],(fs*.7).toFixed(1)+'px'):f;
+    const g=segs(s);let tot=0;g.forEach(q=>{ctx.font=q.k?sm:f;q.w=oM.call(ctx,q.t).width;tot+=q.w;});ctx.font=f;return{g,tot,f,sm,fs};}
+  function draw(orig,ctx,s,x,y,mw){s=String(s);if(!TEST.test(s))return mw===undefined?orig.call(ctx,s,x,y):orig.call(ctx,s,x,y,mw);
+    const Lo=layout(ctx,s);const al=ctx.textAlign,rtl=ctx.direction==='rtl';let x0=x;
+    if(al==='center')x0=x-Lo.tot/2;else if(al==='right'||(al==='end'&&!rtl)||(al==='start'&&rtl))x0=x-Lo.tot;
+    ctx.save();ctx.textAlign='left';Lo.g.forEach(q=>{ctx.font=q.k?Lo.sm:Lo.f;orig.call(ctx,q.t,x0,y+(q.k==='sup'?-Lo.fs*.36:q.k==='sub'?Lo.fs*.22:0));x0+=q.w;});ctx.restore();}
+  CP.fillText=function(s,x,y,mw){return draw(oF,this,s,x,y,mw);};
+  CP.strokeText=function(s,x,y,mw){return draw(oS,this,s,x,y,mw);};
+  CP.measureText=function(s){s=String(s);const r=oM.call(this,s);if(!TEST.test(s))return r;const Lo=layout(this,s);
+    return{width:Lo.tot,actualBoundingBoxLeft:r.actualBoundingBoxLeft,actualBoundingBoxRight:Lo.tot,actualBoundingBoxAscent:r.actualBoundingBoxAscent,actualBoundingBoxDescent:r.actualBoundingBoxDescent,fontBoundingBoxAscent:r.fontBoundingBoxAscent,fontBoundingBoxDescent:r.fontBoundingBoxDescent};};
+})();
+</script>
+<style id="gf-ri">sup,sub{vertical-align:baseline;position:relative;line-height:0;font-size:.72em}sup{top:-.5em}sub{top:.28em}sup.gf-ri{font-size:.6em;vertical-align:baseline;position:relative;top:-.8em;margin-right:-.2em;line-height:0;font-weight:inherit}</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=PT+Sans:wght@400;700&family=PT+Serif:ital@0;1&family=PT+Mono&display=swap">
+<style>
+[hidden]{display:none!important}
+/* Layout: школьная тетрадь — красная линия полей, вкладки, слева текст учебника, справа рисунок/модель на клетчатой бумаге */
+:root{
+  --paper:#f6f7fb; --surface:#ffffff; --ink:#1c2746; --muted:#5b6582; --line:#d8ddea;
+  --grid:rgba(60,95,170,.09); --accent:#2d4db3; --accent-soft:#e4e9f9; --margin:#d1475a;
+  --ok:#1d8656; --ok-soft:#e1f3ea; --bad:#c13838; --bad-soft:#fbe6e6;
+  --c1:#2d4db3; --c2:#c2410c; --c3:#7c3aed; --c4:#15803d;
+  --f-display:"Alegreya",Georgia,"Times New Roman",serif;
+  --f-body:"PT Sans","Segoe UI",Arial,sans-serif;
+  --f-math:"PT Serif",Georgia,serif;
+  --f-mono:"PT Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#11162a; --surface:#171e36; --ink:#e5e9f4; --muted:#9aa3bf; --line:#2a3352;
+  --grid:rgba(140,170,255,.07); --accent:#93a9ff; --accent-soft:#222c4c; --margin:#ff7c8b;
+  --ok:#4fc68f; --ok-soft:#173528; --bad:#ff7b7b; --bad-soft:#3a1e24;
+  --c1:#6c84e0; --c2:#d9733c; --c3:#9470dc; --c4:#2fa463; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11162a; --surface:#171e36; --ink:#e5e9f4; --muted:#9aa3bf; --line:#2a3352;
+  --grid:rgba(140,170,255,.07); --accent:#93a9ff; --accent-soft:#222c4c; --margin:#ff7c8b;
+  --ok:#4fc68f; --ok-soft:#173528; --bad:#ff7b7b; --bad-soft:#3a1e24;
+  --c1:#6c84e0; --c2:#d9733c; --c3:#9470dc; --c4:#2fa463; color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html{font-size:137.5%}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.55;transition:background .2s,color .2s}
+.wrap{max-width:min(78rem,100%);margin:0 auto;padding-inline:16px;padding-block:0 48px}
+header.top{position:relative;padding-block:28px 20px;padding-left:22px;display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:flex-start}
+header.top::before{content:"";position:absolute;left:0;top:24px;bottom:16px;width:2px;background:var(--margin)}
+.htext{flex:1 1 520px;min-width:0}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:3px;gap:2px}
+.sw button{font:inherit;font-size:.85rem;font-weight:700;letter-spacing:.04em;border:0;background:none;color:var(--muted);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sw button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.sw svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(2rem,4.6vw,3rem);line-height:1.08;margin:.25em 0 .2em;text-wrap:balance}
+h1 em{font-style:italic;font-weight:500;color:var(--accent)}
+.lead{max-width:64ch;color:var(--muted);margin:0}
+h2{font-family:var(--f-display);font-size:1.5rem;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-size:1.2rem;margin:0}
+p{margin:0}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:22px}
+nav.tabs button{font:inherit;font-weight:700;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:12px 14px 10px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.m{font-family:var(--f-math);white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.82em;line-height:1.12;margin:0 .08em}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 .18em}
+.fr>span:last-child{padding:0 .18em}
+.paper-grid{background-color:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;border:1px solid var(--line);border-radius:10px}
+svg.plot{display:block;width:100%;height:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.duo.wideR{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+@media (max-width:980px){.duo,.duo.wideR{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:18px}
+.defn{border:1.5px solid var(--ink);border-radius:14px;padding:10px 14px;line-height:1.6}
+.fblock{display:block;text-align:center;font-family:var(--f-math);font-size:1.18em;margin-top:6px}
+.note{background:var(--accent-soft);border-radius:8px;padding:10px 14px;line-height:1.6}
+.ex{border-left:3px solid var(--margin);padding-left:12px;line-height:1.7}
+.ex .lbl{display:block;margin-bottom:2px}
+ul.clean{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;line-height:1.55}
+.lbl{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-family:var(--f-math);font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+thead th{color:var(--muted);font-weight:400}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 13px;cursor:pointer;line-height:1.4}
+.seg button[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip{font-family:var(--f-math);font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.btn{font:inherit;font-weight:700;background:var(--accent);color:var(--paper);border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.sm{padding:5px 12px;font-size:.9rem}
+select,input.num{font:inherit;font-family:var(--f-math);padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);max-width:100%}
+input.num{width:6em}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sl{display:grid;grid-template-columns:minmax(4em,auto) 1fr 5.5em;gap:10px;align-items:center}
+.sl .vl{font-family:var(--f-math);text-align:right}
+.big{font-family:var(--f-math);font-size:1.35rem;line-height:1.7}
+.eq{font-family:var(--f-math);font-size:1.6rem;line-height:1.6}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:st}
+.steps li{display:grid;grid-template-columns:2em 1fr;gap:10px;align-items:start;counter-increment:st}
+.steps li::before{content:counter(st);font-family:var(--f-mono);font-size:.85rem;color:var(--paper);background:var(--accent);border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center;margin-top:.2em}
+.steps .why{color:var(--muted);font-size:.92rem;display:block}
+.steps .mx{font-family:var(--f-math);font-size:1.2rem;line-height:1.9;overflow-x:auto;display:block}
+.sMode{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;margin:6px 0 12px;cursor:pointer}
+.sMode input{width:1.2em;height:1.2em;accent-color:var(--accent)}
+.work{border:2px dashed var(--line);border-radius:12px;min-height:220px;padding:12px 16px;color:var(--muted);font-size:.95rem;margin-bottom:14px}
+#sCheck .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 6px}
+#sCheck .fb{font-weight:700;margin:6px 0 12px}
+#sCheck .fb.ok{color:var(--ok)}#sCheck .fb.bad{color:var(--bad)}
+#sCtl .btn[disabled]{opacity:.4;cursor:default}
+@media (max-width:700px){#sCheck .opts{grid-template-columns:1fr}}
+.answer{border:2px solid var(--ok);background:var(--ok-soft);border-radius:10px;padding:10px 14px;font-family:var(--f-math);font-size:1.3rem;line-height:1.8}
+.answer.none{border-color:var(--bad);background:var(--bad-soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.qwrap{max-width:880px}
+.stat{font-family:var(--f-mono);font-size:.9rem;color:var(--muted)}
+.stat b{color:var(--ink);font-weight:400}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.qcat{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.qtext{font-size:1.2rem;line-height:1.6}
+.qtext .m{font-size:1.12em}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.opt{font:inherit;font-family:var(--f-math);font-size:1.08rem;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;display:flex;gap:10px;align-items:center;min-height:2.6em;line-height:1.6}
+.opt .k{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;flex:none}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.expl{border-radius:8px;padding:12px 14px;font-size:1rem;line-height:1.8}
+.expl.ok{background:var(--ok-soft)} .expl.no{background:var(--bad-soft)}
+.expl b{display:block;margin-bottom:2px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress > i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.score{font-family:var(--f-display);font-size:3rem;line-height:1}
+.review{display:flex;flex-direction:column;gap:12px}
+.review > div{border-left:3px solid var(--bad);padding:4px 0 4px 12px;line-height:1.7;display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<style>
+.opt .m{white-space:normal}
+#trBox .opts,#testBox .opts{grid-template-columns:1fr}
+#sWork{min-height:max(560px,62vh);border:2px dashed var(--line);font-size:.85rem;margin-top:4px}
+.vwork{min-height:320px;font-size:.85rem;margin:0}
+.mtag{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:700;font-size:.85rem;background:var(--accent-soft);color:var(--accent)}
+.cmp td,.cmp th{white-space:normal;text-align:left;vertical-align:top;line-height:1.5}
+.cmp td{font-family:var(--f-math)}
+.tcard{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}
+@media (max-width:980px){.tcard{grid-template-columns:1fr}}
+.sticky{position:sticky;top:64px}
+@media (max-width:980px){.sticky{position:static}}
+.circ{max-width:620px;width:100%;margin-inline:auto}
+.cap,.lbl{text-transform:none!important;letter-spacing:.02em!important}
+.pg button{font:inherit;font-family:var(--f-math);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;line-height:1.4}
+.pg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#sCheck .opts{grid-template-columns:1fr!important}
+.task .opts{grid-template-columns:1fr 1fr}
+@media (max-width:800px){.task .opts{grid-template-columns:1fr}}
+.cap{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
+.pg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.pgl{font-size:.8rem;font-weight:700;color:var(--muted);min-width:6.5em}
+#sPre button{font-family:var(--f-math)}
+#sPre{display:block}
+.fbt{font-weight:700;border-radius:999px;padding:2px 12px;font-size:.85rem}
+.fbt.ok{background:var(--ok-soft);color:var(--ok)}.fbt.bad{background:var(--bad-soft);color:var(--bad)}
+details.qa{border-top:1px solid var(--line);padding:10px 0}
+details.qa summary{cursor:pointer;font-weight:700}
+details.qa p{margin-top:8px;color:var(--muted)}
+.task .qtext{font-size:1.25rem}
+.gen8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px;max-width:1240px;margin-inline:auto;width:100%}
+@media (max-width:700px){.gen8{grid-template-columns:1fr}}
+.g8{margin:0;display:flex;flex-direction:column;gap:6px}
+.g8t{font-family:var(--f-math);font-weight:700;font-size:1.25rem;text-align:center}
+.g8f{border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;text-align:center;font-family:var(--f-math);font-size:.95rem;line-height:1.7}
+.mctl{display:flex;flex-direction:column;gap:10px}
+h1{overflow-wrap:break-word;hyphens:auto}
+</style>
+<style>
+.rt{white-space:nowrap;font-family:var(--f-math)}
+.ov{border-top:1.6px solid currentColor;padding:0 .12em;margin-left:.02em;display:inline-block;line-height:1.15}
+.ri{font-size:.62em;margin-right:-.42em;vertical-align:.95em;position:relative;left:.05em}
+.props td{font-family:var(--f-math);font-size:1.05rem;line-height:2}
+.pc{font-family:var(--f-body);font-size:.8rem;color:var(--muted);line-height:1.3}
+.muted{color:var(--muted)}
+.know{background:var(--accent-soft);border-radius:10px;padding:10px 14px;line-height:1.6}
+.know .kt,.qbox .kt{display:inline-block;font-weight:700;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-right:8px}
+.know .ip{margin:6px 0 0;padding-left:1.4em;font-family:var(--f-math)}
+.qbox{border:1.5px dashed var(--accent);border-radius:10px;padding:10px 14px}.qbox ol{margin:6px 0 0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.sol{margin-top:6px;font-family:var(--f-math);line-height:2}
+details.qa{border-top:1px solid var(--line);padding:8px 0}details.qa summary{cursor:pointer;font-weight:700;color:var(--accent)}details.qa p{margin-top:6px;font-family:var(--f-math);line-height:2}
+.bk{display:inline-block;font-family:var(--f-body);font-size:.8rem;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;vertical-align:middle;margin-right:6px}
+
+.sticky{position:sticky;top:64px}@media (max-width:980px){.sticky{position:static}}
+.tcard>*{min-width:0}
+.mq{font-family:var(--f-math);font-size:1.5rem}
+.qtext .rt,.eq .rt{font-size:1.05em}
+.eq{font-size:1.7rem}
+</style>
+<style>
+.cond{font-family:var(--f-body);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.readout>div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper)}
+.readout .k{display:block;font-size:.8rem;color:var(--muted);font-weight:700}
+.readout .v{font-family:var(--f-math);font-size:1.25rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px}
+.fgrid>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);display:flex;flex-direction:column;align-items:center;gap:2px}
+.fcap{font-size:.82rem;color:var(--muted);text-align:center}
+.law{border-color:var(--accent);background:var(--accent-soft)}
+.status{border-radius:10px;padding:10px 14px;font-weight:700;line-height:1.5}
+.status.ok{background:var(--ok-soft);color:var(--ok)}.status.bad{background:var(--bad-soft);color:var(--bad)}.status.inf{background:var(--accent-soft);color:var(--accent)}
+.muted{color:var(--muted)}
+.cmp td{font-family:var(--f-body)}
+.tbs td,.tbs th{padding:5px 8px;font-size:.92rem}
+.fbt{font-weight:700;border-radius:999px;padding:2px 12px;font-size:.85rem}.fbt.ok{background:var(--ok-soft);color:var(--ok)}.fbt.bad{background:var(--bad-soft);color:var(--bad)}
+.task .opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr))}
+.vwork{min-height:220px;margin:10px 0}
+.task .qtext{font-size:1.1rem}
+.chg{font-family:var(--f-body)}
+</style>
+<style id="hdr-compact">
+header.top{flex-wrap:nowrap;align-items:flex-start}
+header.top .htext{flex:1 1 auto}
+header.top .ctrls{flex:0 0 auto;max-width:300px;justify-content:flex-end}
+h1{font-size:clamp(1.7rem,3.2vw,2.5rem);text-wrap:pretty}
+.lead{max-width:none}
+@media (max-width:900px){header.top{flex-wrap:wrap}header.top .ctrls{max-width:none;justify-content:flex-start}}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="htext">
+      <div class="eyebrow" data-i="eyebrow"></div>
+      <h1 data-i="h1"></h1>
+      <p class="lead" data-i="lead"></p>
+    </div>
+    <div class="ctrls">
+      <div class="sw" id="langSw" role="group" aria-label="Тіл / Язык"><button data-lang="ru">РУС</button><button data-lang="kz">ҚАЗ</button></div>
+      <div class="sw" id="sizeSw" role="group" aria-label="Размер шрифта"><button data-sz="16">A</button><button data-sz="22">A+</button><button data-sz="28">A++</button></div>
+      <div class="sw" id="themeSw" role="group" aria-label="Тема">
+        <button data-th="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span data-i="light"></span></button>
+        <button data-th="dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span data-i="dark"></span></button>
+      </div>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-theory" data-tab="theory" data-i="tTheory"></button>
+    <button role="tab" id="t-circ" data-tab="circ" data-i="tCirc"></button>
+    <button role="tab" id="t-heat" data-tab="heat" data-i="tHeat"></button>
+    <button role="tab" id="t-gtr" data-tab="gtr" data-i="tGtr"></button>
+    <button role="tab" id="t-solve" data-tab="solve" data-i="tSolve"></button>
+    <button role="tab" id="t-train" data-tab="train" data-i="tTrain"></button>
+    <button role="tab" id="t-test" data-tab="test" data-i="tTest"></button>
+  </nav>
+  <main>
+  <div id="p-theory" class="pane"><div class="stack" id="theoryBox"></div></div>
+  <div id="p-circ" class="pane" hidden><div class="duo">
+    <div class="stack"><div class="card mctl">
+      <div class="sl"><span class="m">ℰ</span><input type="range" id="cE" min="1.5" max="12" step="0.5"><span class="vl" id="cEv"></span></div>
+      <div class="sl"><span class="m">r</span><input type="range" id="cr" min="0.2" max="5" step="0.1"><span class="vl" id="crv"></span></div>
+      <div class="sl"><span class="m">R</span><input type="range" id="cR" min="0" max="30" step="0.5"><span class="vl" id="cRv"></span></div>
+      <div class="row" id="cBtns"></div><div class="status inf" id="cStat"></div><div class="readout" id="cRead"></div><p class="muted" id="cTip" style="font-size:.95rem"></p></div></div>
+    <div class="stack"><div class="card"><div class="paper-grid"><svg id="cG" class="plot" role="img" aria-label="circuit"></svg></div><div class="paper-grid"><svg id="cP" class="plot" role="img" aria-label="P(R)"></svg></div></div></div>
+  </div></div>
+  <div id="p-heat" class="pane" hidden><div class="duo">
+    <div class="stack"><div class="card mctl"><span class="lbl" data-i="conL"></span><div class="seg" id="hCon"></div>
+      <div class="sl"><span class="m">U</span><input type="range" id="hU" min="6" max="24" step="1"><span class="vl" id="hUv"></span></div>
+      <div class="sl"><span class="m">R<sub>1</sub></span><input type="range" id="hR1" min="2" max="20" step="1"><span class="vl" id="hR1v"></span></div>
+      <div class="sl"><span class="m">R<sub>2</sub></span><input type="range" id="hR2" min="2" max="20" step="1"><span class="vl" id="hR2v"></span></div>
+      <div class="sl"><span class="m">t</span><input type="range" id="hT" min="10" max="600" step="10"><span class="vl" id="hTv"></span></div>
+      <div class="status inf" id="hStat"></div><div class="readout" id="hRead"></div><p class="muted" id="hTip" style="font-size:.95rem"></p></div></div>
+    <div class="stack"><div class="card"><div class="paper-grid"><svg id="hG" class="plot" role="img" aria-label="heaters"></svg></div></div></div>
+  </div></div>
+  <div id="p-gtr" class="pane" hidden><div class="duo">
+    <div class="stack"><div class="card mctl"><span class="lbl" data-i="pickL"></span><div class="seg" id="gPick"></div>
+      <span class="lbl" data-i="loadL"></span><div class="seg" id="gLoad"></div>
+      <div class="sl"><span class="m">A</span><input type="range" id="gA" min="0.2" max="2" step="0.1"><span class="vl" id="gAv"></span></div>
+      <div class="sl"><span class="m">P</span><input type="range" id="gP" min="1" max="50" step="1"><span class="vl" id="gPv"></span></div>
+      <div class="row" id="gBtns"></div><div class="status inf" id="gStat"></div><div class="readout" id="gRead"></div><p class="muted" id="gTip" style="font-size:.95rem"></p></div></div>
+    <div class="stack"><div class="card"><div class="paper-grid"><svg id="gG" class="plot" role="img" aria-label="guitar"></svg></div><div class="paper-grid"><svg id="gW" class="plot" role="img" aria-label="signal"></svg></div></div></div>
+  </div></div>
+  <div id="p-solve" class="pane" hidden>
+    <div class="duo wideR">
+      <div class="stack"><div class="card"><span class="lbl" data-i="genL"></span><div class="seg" id="sGen"></div><p style="color:var(--muted);font-size:.9rem" data-i="genHint"></p></div>
+        <div class="card"><span class="lbl" data-i="constL"></span><div id="sConst" style="line-height:1.7"></div></div></div>
+      <div class="stack"><div class="card"><div class="eq" id="sEq" style="font-size:1.25rem;font-family:var(--f-body)"></div>
+        <label class="sMode"><input type="checkbox" class="teach"> <span data-i="sAllL"></span></label>
+        <div id="sWork" class="work paper-grid"></div><div id="sCheck"></div>
+        <ol class="steps" id="sSteps"></ol><div id="sAns"></div><div class="row" id="sCtl" style="margin-top:14px"></div></div></div>
+    </div>
+  </div>
+  <div id="p-train" class="pane" hidden>
+    <div class="qwrap">
+      <div class="row" style="margin-bottom:14px"><div class="seg" id="trCat"></div></div>
+      <div class="row" style="margin-bottom:14px">
+        <span class="stat"><span data-i="sDone"></span>: <b id="sDone">0</b></span>
+        <span class="stat"><span data-i="sOk"></span>: <b id="sOk">0</b></span>
+        <span class="stat"><span data-i="sStreak"></span>: <b id="sStreak">0</b></span>
+        <span class="stat"><span data-i="sBest"></span>: <b id="sBest">0</b></span>
+      </div>
+      <div id="trBox"></div>
+    </div>
+  </div>
+  <div id="p-test" class="pane" hidden><div class="qwrap" id="testBox"></div></div>
+  </main>
+</div>
+
+<script>
+
+/* ================= база ================= */
+let LANG='ru';
+try{const s=localStorage.getItem('ohp-lang');if(s==='kz'||s==='ru')LANG=s;}catch(e){}
+const L=(ru,kz)=>LANG==='kz'?kz:ru;
+const $=s=>document.querySelector(s);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+let rnd=Math.random;
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const newSeed=()=>Math.floor(Math.random()*2**31);
+function withSeed(seed,fn){const p=rnd;rnd=mulberry(seed);try{return fn();}finally{rnd=p;}}
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const Q=(n,d=1)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);return[n/g,d/g];};
+const frac=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const M_=s=>`<span class="m">${s}</span>`;
+const strip=h=>h.replace(/<[^>]+>/g,'|');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,s,x,y,a){const e=el('text',Object.assign({x,y,'font-size':19,fill:'var(--ink)','font-family':'PT Serif, Georgia, serif','paint-order':'stroke',stroke:'var(--surface)','stroke-width':5,'stroke-linejoin':'round'},a||{}),parent);e.textContent=s;return e;}
+function trimN(x,d){let s=x.toFixed(d);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+function fmt(x,sig=4){if(!isFinite(x))return'—';if(Math.abs(x)<1e-12)return'0';const a=Math.abs(x);const d=Math.max(0,sig-1-Math.floor(Math.log10(a)));return trimN(x,Math.min(d,8)).replace('.',',').replace('-','−');}
+const neg=s=>String(s).replace(/^-/,'−');
+/* ---------- запись корней и степеней ---------- */
+const ov=s=>`<span class="ov">${s}</span>`;
+function rad(n,x){return n===2?`<span class="rt">√${ov(x)}</span>`:`<span class="rt"><sup class="ri">${n}</sup>√${ov(x)}</span>`;}
+const pw=(b,e)=>`${b}<sup>${e}</sup>`;
+const rH=r=>{const[p,q]=Q(r[0],r[1]);return q===1?neg(p):(p<0?'−':'')+frac(Math.abs(p),q);};
+const rS=r=>{const[p,q]=Q(r[0],r[1]);return q===1?neg(p):neg(p)+'/'+q;}; // для показателя
+const rV=r=>r[0]/r[1];
+function decH(x){return fmt(x,6);}
+// упрощение ⁿ√A (A>0, целое): {c,r}
+function simp(n,A){let c=1,r=A;for(let t=Math.floor(Math.pow(A,1/n)+1e-9);t>=2;t--){const tn=Math.pow(t,n);if(r%tn===0){c*=t;r/=tn;t=Math.floor(Math.pow(r,1/n)+1e-9)+1;}}return{c,r};}
+function cRad(c,n,r){if(r===1)return neg(c);const R=rad(n,r);return c===1?R:c===-1?'−'+R:neg(c)+R;}
+const isPow=(A,n)=>{const t=Math.round(Math.pow(Math.abs(A),1/n));return Math.pow(t,n)===Math.abs(A);};
+
+/* ================= физика ================= */
+const QE=1.6e-19;
+const st=(why,mx)=>({why,mx});
+const cond=s=>` <span class="cond">(${s})</span>`;
+const cell=(k,v)=>`<div><span class="k">${k}</span><span class="v">${v}</span></div>`;
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const pe=e=>(e<0?'⁻':'')+String(Math.abs(e)).split('').map(d=>SUPD[+d]).join('');
+function sci(x,sig=3){if(!isFinite(x))return'—';if(Math.abs(x)<1e-300)return'0';const a=Math.abs(x);if(a>=0.01&&a<1e5)return fmt(x,sig);
+  let e=Math.floor(Math.log10(a)+1e-12);let ms=fmt(x/10**e,sig);if(/^−?10$/.test(ms)){e++;ms=fmt(x/10**e,sig);}return(ms==='1'?'':ms==='−1'?'−':ms+'·')+'10'+pe(e);}
+const E10=e=>'10'+pe(e);
+const fullI=(E,R,r)=>E/(R+r);
+/* ================= интерфейс ================= */
+const UI=()=>({
+  eyebrow:L('Физика · 10 класс · Тема 15','Физика · 10-сынып · 15-тақырып'),
+  h1:L('<em>Закон Ома для полной цепи.</em> Работа и мощность электрического тока','<em>Толық тізбек үшін Ом заңы.</em> Электр тогының жұмысы мен қуаты'),
+  lead:L('По учебнику «Физика 10», § 30—31: закон Ома для полной цепи, работа тока, закон Джоуля — Ленца, мощность тока. Модели: полная цепь с графиком мощности, нагреватели при последовательном и параллельном соединении, СРСП «Принципы работы электрогитар». Решатель, карточки, тренажёр и тест.','«Физика 10» оқулығы бойынша, § 30—31: толық тізбек үшін Ом заңы, ток жұмысы, Джоуль — Ленц заңы, ток қуаты. Модельдер: қуат графигі бар толық тізбек, тізбектей және параллель жалғанған қыздырғыштар, СӨЖ «Электрогитараның жұмыс принциптері». Шығарушы, карточкалар, жаттықтырғыш және тест.'),
+  light:L('Светлая','Ашық'),dark:L('Тёмная','Қараңғы'),
+  tTheory:L('Теория','Теория'),tCirc:L('Полная цепь','Толық тізбек'),tHeat:L('Джоуль — Ленц','Джоуль — Ленц'),tGtr:L('СРСП: электрогитара','СӨЖ: электрогитара'),tSolve:L('Решатель','Шығарушы'),tTrain:L('Тренажёр','Жаттықтырғыш'),tTest:L('Тест','Тест'),
+  genL:L('Тип задачи','Есеп түрі'),genHint:L('Нажмите на тип — появится новая задача. Решение скрыто: сначала решите сами в поле справа, затем выберите ответ; подсказки открываются по одному шагу.','Түрін басыңыз — жаңа есеп пайда болады. Шешім жасырын: алдымен оң жақтағы өрісте өзіңіз шешіп, жауапты таңдаңыз; кеңестер бір қадамнан ашылады.'),
+  constL:L('Справочные данные и формулы','Анықтамалық деректер мен формулалар'),
+  conL:L('Соединение спиралей','Спиральдарды жалғау'),pickL:L('Звукосниматель (источник ЭДС)','Дыбыс алғыш (ЭҚК көзі)'),loadL:L('Куда подключена гитара (внешнее сопротивление)','Гитара қайда қосылған (сыртқы кедергі)'),
+  sAllL:L('Показывать решение сразу (режим учителя)','Шешімді бірден көрсету (мұғалім режимі)'),
+  sDone:L('Решено','Шешілді'),sOk:L('Верно','Дұрыс'),sStreak:L('Серия','Қатарынан'),sBest:L('Рекорд серии','Ең ұзақ қатар'),
+});
+function applyUI(){const u=UI();document.querySelectorAll('[data-i]').forEach(e=>{const v=u[e.dataset.i];if(v!==undefined)e.innerHTML=v;});
+  document.title=L('Закон Ома для полной цепи. Работа и мощность тока','Толық тізбек үшін Ом заңы. Ток жұмысы мен қуаты');
+  document.documentElement.lang=LANG==='kz'?'kk':'ru';[...$('#langSw').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));}
+const TABS=['theory','circ','heat','gtr','solve','train','test'];
+function showTab(t){TABS.forEach(x=>{$('#p-'+x).hidden=x!==t;$('#t-'+x).setAttribute('aria-selected',x===t);});try{localStorage.setItem('ohp-tab',t);}catch(e){}}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&b.dataset.tab!=='cards')showTab(b.dataset.tab);});
+/* ================= графики ================= */
+function fplot(svg,o){const{x0,x1,y0,y1,W,H}=o;svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const X=x=>(x-x0)/(x1-x0)*W,Y=y=>(y1-y)/(y1-y0)*H;const sx=o.sx||1,sy=o.sy||1;
+  for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx)el('line',{x1:X(v),x2:X(v),y1:0,y2:H,stroke:'var(--line)'},svg);
+  for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy)el('line',{x1:0,x2:W,y1:Y(v),y2:Y(v),stroke:'var(--line)'},svg);
+  const id='ar'+Math.random().toString(36).slice(2,8);const d=el('defs',{},svg),mk=el('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto'},d);el('path',{d:'M0 0L10 5L0 10z',fill:'var(--muted)'},mk);
+  el('line',{x1:0,x2:W-2,y1:Y(0),y2:Y(0),stroke:'var(--muted)','stroke-width':2,'marker-end':`url(#${id})`},svg);el('line',{x1:X(0),x2:X(0),y1:H,y2:2,stroke:'var(--muted)','stroke-width':2,'marker-end':`url(#${id})`},svg);
+  const lx=o.lx||sx,ly=o.ly||sy;
+  for(let v=Math.ceil(x0/lx)*lx;v<=x1-lx*.3;v+=lx){if(Math.abs(v)<1e-9)continue;txt(svg,fmt(v),X(v),Y(0)+22,{'text-anchor':'middle','font-size':16,fill:'var(--muted)'});}
+  for(let v=Math.ceil(y0/ly)*ly;v<=y1-ly*.3;v+=ly){if(Math.abs(v)<1e-9)continue;txt(svg,fmt(v),X(0)-8,Y(v)+6,{'text-anchor':'end','font-size':16,fill:'var(--muted)'});}
+  txt(svg,'x',W-16,Y(0)-10,{'font-style':'italic',fill:'var(--muted)'});txt(svg,'y',X(0)+10,18,{'font-style':'italic',fill:'var(--muted)'});txt(svg,'0',X(0)-14,Y(0)+20,{'font-size':16,fill:'var(--muted)'});
+  const curve=(f,a,b,at)=>{let dd='',on=false;const N=600;for(let i=0;i<=N;i++){const x=a+(b-a)*i/N,y=f(x);if(!isFinite(y)||y>y1+(y1-y0)||y<y0-(y1-y0)){on=false;continue;}dd+=(on?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);on=true;}return el('path',Object.assign({d:dd,fill:'none','stroke-width':3,'stroke-linejoin':'round'},at||{}),svg);};
+  return{X,Y,curve,svg};}
+const nroot=(x,n)=>x>=0?Math.pow(x,1/n):(n%2?-Math.pow(-x,1/n):NaN);
+const COLS=['var(--c1)','var(--c2)','var(--c4)','var(--c3)','#0891b2','#be185d'];
+/* ================= РИСУНКИ ================= */
+const fig=(id,cap)=>`<figure style="margin:0"><div class="paper-grid"><svg id="${id}" class="plot" role="img" aria-label="${cap.replace(/<[^>]+>/g,'')}"></svg></div><div class="cap">${cap}</div></figure>`;
+function sv(svg,W,H){svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);return svg;}
+function arrow(svg,x1,y1,x2,y2,c,w){const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return;const ux=dx/l,uy=dy/l,h=Math.min(14,l*.5);
+  el('line',{x1,y1,x2:x2-ux*h*.7,y2:y2-uy*h*.7,stroke:c,'stroke-width':w||3,'stroke-linecap':'round'},svg);
+  el('path',{d:`M${x2} ${y2}L${x2-ux*h-uy*h*.45} ${y2-uy*h+ux*h*.45}L${x2-ux*h+uy*h*.45} ${y2-uy*h-ux*h*.45}Z`,fill:c},svg);}
+const INK='var(--ink)',CUR='#dc2626';
+function wire(svg,pts,c){el('path',{d:'M'+pts.map(p=>p.join(' ')).join('L'),fill:'none',stroke:c||INK,'stroke-width':2.5,'stroke-linejoin':'round'},svg);}
+function dot(svg,x,y,lab,dy){el('circle',{cx:x,cy:y,r:5,fill:INK},svg);if(lab)txt(svg,lab,x,y+(dy||-12),{'text-anchor':'middle','font-weight':700,'font-size':18});}
+// резистор (горизонтальный/вертикальный), центр x,y
+function resG(svg,x,y,lab,vert,fill){const w=vert?22:64,h=vert?64:22;el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,fill:fill||'var(--surface)',stroke:INK,'stroke-width':2.5,rx:2},svg);if(lab)txt(svg,lab,vert?x+20:x,vert?y+7:y-20,{'text-anchor':vert?'start':'middle','font-weight':700,'font-size':18});}
+// источник: длинная тонкая (+) и короткая толстая (−); горизонтальная цепь, x — центр
+function battG(svg,x,y,lab,sub){el('rect',{x:x-12,y:y-26,width:24,height:52,fill:'var(--surface)'},svg);el('line',{x1:x-7,x2:x-7,y1:y-24,y2:y+24,stroke:INK,'stroke-width':3},svg);el('line',{x1:x+7,x2:x+7,y1:y-13,y2:y+13,stroke:INK,'stroke-width':7},svg);
+  txt(svg,'+',x-20,y-16,{'text-anchor':'middle','font-size':16,'font-weight':700,fill:'#dc2626'});txt(svg,'−',x+20,y-16,{'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#2563eb'});if(lab)txt(svg,lab,x,y+(sub||46),{'text-anchor':'middle','font-weight':700,'font-size':18});}
+function meterG(svg,x,y,ch,val){el('circle',{cx:x,cy:y,r:18,fill:'var(--surface)',stroke:INK,'stroke-width':2.5},svg);txt(svg,ch,x,y+7,{'text-anchor':'middle','font-weight':700,'font-size':19,stroke:'none'});if(val)txt(svg,val,x,y+44,{'text-anchor':'middle','font-weight':700,'font-size':16,fill:'var(--c1)'});}
+const CE='#2563eb',CI='#dc2626',CH='#16a34a';
+const rnd01=(s=>()=>{s=(s*9301+49297)%233280;return s/233280;})(7);
+function eDot(svg,x,y,r){el('circle',{cx:x,cy:y,r:r||6,fill:CE},svg);}
+function hole(svg,x,y){el('circle',{cx:x,cy:y,r:7,fill:'var(--surface)',stroke:CI,'stroke-width':2.5},svg);}
+function ionG(svg,x,y,s,c,r){el('circle',{cx:x,cy:y,r:r||12,fill:c,'fill-opacity':.85},svg);txt(svg,s,x,y+5,{'text-anchor':'middle','font-size':(r||12)*1.1,'font-weight':700,fill:'#fff',stroke:'none'});}
+// рис. 30.1: полная цепь; o: {I, E, r, R, meters}
+function figFull(svg,o){o=o||{};sv(svg,600,330);const y1=70,y2=250;
+  wire(svg,[[80,y1],[520,y1],[520,y2],[340,y2]]);wire(svg,[[260,y2],[80,y2],[80,y1]]);
+  resG(svg,300,y1,'R');battG(svg,300,y2,'');txt(svg,'ℰ, r',300,y2+50,{'text-anchor':'middle','font-weight':700,'font-size':18});
+  [['d',80,y1],['c',520,y1],['a',80,y2],['b',520,y2]].forEach(([s,x,y])=>{el('circle',{cx:x,cy:y,r:5,fill:INK},svg);txt(svg,s,x+(x<300?-18:10),y+(y<150?-8:22),{'font-style':'italic','font-weight':700});});
+  if(o.meters){meterG(svg,520,160,'A',o.I!=null?fmt(o.I,3)+' '+L('А','А'):'');wire(svg,[[150,y1],[150,y1-45],[450,y1-45],[450,y1]],'#64748b');meterG(svg,300,y1-45,'V',o.U!=null?fmt(o.U,3)+' '+L('В','В'):'');}
+  const I=o.I??1;if(I>0){arrow(svg,360,y1+28,250,y1+28,CUR,3);txt(svg,'I',305,y1+52,{'font-style':'italic','font-weight':700,fill:CUR});arrow(svg,380,y2-30,470,y2-30,CUR,3);txt(svg,'I',425,y2-40,{'font-style':'italic','font-weight':700,fill:CUR});}}
+// спираль-нагреватель (зигзаг) с накалом 0..1
+function coilG(svg,x,y,w,glow,lab){const n=8,h=16;let d=`M${x-w/2} ${y}`;for(let i=0;i<n;i++){d+=` L${x-w/2+(i+0.5)*w/n} ${y+(i%2?h:-h)}`;}d+=` L${x+w/2} ${y}`;
+  if(glow>0.02)el('path',{d,fill:'none',stroke:'#f97316','stroke-width':10+12*glow,'stroke-opacity':0.15+0.45*glow,'stroke-linejoin':'round'},svg);
+  el('path',{d,fill:'none',stroke:glow>0.5?'#ea580c':glow>0.15?'#b45309':INK,'stroke-width':3,'stroke-linejoin':'round'},svg);if(lab)txt(svg,lab,x,y-28,{'text-anchor':'middle','font-weight':700});}
+// звукосниматель: магнит + катушка под струной
+function figPickup(svg,o){o=o||{};sv(svg,600,280);el('rect',{x:30,y:40,width:540,height:200,rx:24,fill:'#fde68a','fill-opacity':.35,stroke:'#b45309','stroke-width':2},svg);
+  const amp=(o.A||1)*8,ph=o.ph||0;let d='';for(let x=40;x<=560;x+=8){const y=70+amp*Math.sin(Math.PI*(x-40)/520)*Math.cos(ph);d+=(x===40?'M':'L')+x+' '+y.toFixed(1);}el('path',{d,fill:'none',stroke:'#475569','stroke-width':3},svg);txt(svg,L('стальная струна','болат ішек'),470,58,{'font-size':14,fill:'var(--muted)'});
+  el('rect',{x:220,y:110,width:160,height:60,rx:10,fill:'#1e293b'},svg);for(let i=0;i<6;i++)el('circle',{cx:240+i*24,cy:118,r:7,fill:'#94a3b8',stroke:'#e2e8f0','stroke-width':1.5},svg);
+  for(let i=0;i<9;i++)el('ellipse',{cx:300,cy:132+i*3.4,rx:86,ry:6,fill:'none',stroke:'#b45309','stroke-width':1.6},svg);txt(svg,'N',300,165,{'text-anchor':'middle','font-weight':700,fill:'#fca5a5'});
+  txt(svg,L('магниты и катушка (≈ 7000 витков)','магниттер мен катушка (≈ 7000 орам)'),300,200,{'text-anchor':'middle','font-size':15,fill:'var(--muted)'});
+  wire(svg,[[380,150],[470,150],[470,225],[540,225]],'#64748b');txt(svg,L('к усилителю','күшейткішке'),470,258,{'font-size':14,fill:'var(--muted)'});}
+function renderTheory(){
+  const card=(l,r)=>`<div class="card"><div class="tcard"><div class="stack">${l}</div><div class="stack sticky">${r}</div></div></div>`;
+  const P=(r,k)=>`<p>${L(r,k)}</p>`;
+  const box=(t,body)=>`<div class="know"><span class="kt">${t}</span>${body}</div>`;
+  const law=(t,body)=>`<div class="ex law"><span class="lbl">${t}</span>${body}</div>`;
+  const exm=(t,c,sol,ans)=>`<div class="ex"><span class="lbl">${t}</span><div>${c}</div><div class="sol"><i>${L('Решение.','Шешуі.')}</i> ${sol}</div>${ans?`<div class="answer" style="margin-top:8px">${L('Ответ','Жауабы')}: ${ans}</div>`:''}</div>`;
+  const fm=s=>`<div class="m" style="font-size:1.3rem;text-align:center;margin:8px 0">${s}</div>`;
+  $('#theoryBox').innerHTML=
+  card(`<h2>${L('Закон Ома для полной цепи','Толық тізбек үшін Ом заңы')}</h2><p class="muted" style="font-size:.9rem">${L('По учебнику «Физика 10», § 30 (п. II)','«Физика 10» оқулығы бойынша, § 30 (II)')}</p>
+    ${P('Рассмотрим замкнутую (полную) цепь, состоящую из источника тока с ЭДС ℰ и внутренним сопротивлением r, а также внешней части цепи, сопротивление которой R (рис. 30.1). В рассматриваемой цепи резистор вместе с подводящими проводами образует внешнюю цепь — участок цепи (adcb) вне источника тока. Тогда общее сопротивление R<sub>0</sub> внешней и внутренней цепи равно: R<sub>0</sub> = R + r.','Енді ЭҚК ℰ және ішкі кедергісі r болатын ток көзінен, сондай-ақ кедергісі R сыртқы бөліктен тұратын тұйық (толық) тізбекті қарастырайық (30.1-сурет). Қарастырылып отырған тізбекте жеткізуші сымдарымен бірге резистор сыртқы тізбекті — ток көзінен тыс (adcb) тізбек бөлігін құрайды. Онда тізбектің сыртқы және ішкі бөліктеріндегі R<sub>0</sub> жалпы кедергі R<sub>0</sub> = R + r болады.')}
+    ${P('Работа поля по перемещению заряда q: A = I<sup>2</sup>(R + r)·t (30.5). Эта работа равна работе сторонних сил внутри источника: A<sub>ст</sub> = ℰq = ℰIt (30.6). Приравнивая правые части, получим:','Тізбек бөлігінде q заряд орын ауыстырғандағы өріс жұмысы: A = I<sup>2</sup>(R + r)t (30.5). Бұл жұмыс ток көзі ішінде зарядты орын ауыстыру бойынша бөгде күштердің атқарған жұмысына да тең: A<sub>б</sub> = ℰq = ℰIt (30.6). (30.5) және (30.6) теңдеулерінің оң жақтарын теңестірсек,')}
+    ${law(L('Закон Ома для полной цепи','Толық тізбек үшін Ом заңы'),fm('I = '+frac('ℰ','R + r')+' &nbsp; (30.7)')+L('<i>Сила тока в замкнутой цепи прямо пропорциональна действующей в ней ЭДС и обратно пропорциональна сумме её внешнего и внутреннего сопротивлений.</i>','<i>Тұйық тізбектегі ток күші оған әсер ететін электр қозғаушы күшінің шамасына тура пропорционал да, тізбектің ішкі және сыртқы кедергілерінің қосындысына кері пропорционал.</i>'))}
+    ${exm(L('Упражнение 13 (4)','13-жаттығу (4)'),L('ЭДС источника равна 4,5 В, внутреннее сопротивление — 1 Ом. Определите силу тока в цепи при сопротивлении нагрузки 8 Ом. Чему равно напряжение на нагрузке?','Ток көзінің ЭҚК 4,5 В, ішкі кедергісі 1 Ом тең. Жүктеме кедергісі 8 Ом кезіндегі тізбектегі ток күшін анықтаңдар. Жүктемедегі кернеу неге тең?'),'I = ℰ/(R + r) = 4,5 / (8 + 1) = 0,5 '+L('А','А')+'; &nbsp;U = IR = 0,5·8 = 4 '+L('В','В')+'.','I = 0,5 '+L('А','А')+', U = 4 '+L('В','В'))}`,
+    fig('fC1',L('Рис. 30.1. Полная цепь: источник (ℰ, r) и внешнее сопротивление R','30.1-сурет. Толық тізбек: ток көзі (ℰ, r) және сыртқы кедергі R')))
+  +card(`<h2>${L('Работа тока. Закон Джоуля — Ленца','Ток жұмысы. Джоуль — Ленц заңы')}</h2><p class="muted" style="font-size:.9rem">${L('По учебнику «Физика 10», § 31','«Физика 10» оқулығы бойынша, § 31')}</p>
+    ${P('О существовании электрического тока можно судить по его тепловым, химическим и магнитным действиям. При прохождении тока проводники нагреваются, их внутренняя энергия возрастает за счёт работы тока. Работу тока измеряют в джоулях: 1 Дж = 1 А·1 В·1 с.','Электр тогының бар екенін оның жылулық, химиялық және магниттік әсері бойынша байқауға болады. Ток жүрген кезде өткізгіш қызады да, оның ішкі энергиясы ток жұмысының есебінен артады. Ток жұмысын джоульмен өлшейді: 1 Дж = 1 А·1 В·1 с.')}
+    ${fm('A = qΔφ = qIR, &nbsp; q = It &nbsp; ⇒ &nbsp; Q = A')}
+    ${law(L('Закон Джоуля — Ленца','Джоуль — Ленц заңы'),fm('Q = I<sup>2</sup>Rt &nbsp; (31.4)')+L('<i>Количество теплоты, выделяемое в проводнике с током, равно произведению квадрата силы тока, сопротивления проводника и времени прохождения по нему электрического тока.</i>','<i>Тогы бар өткізгіште бөлініп шығатын жылу мөлшері ток күшінің квадратының, өткізгіш кедергісінің электр тогының өту уақытының көбейтіндісіне тура пропорционал.</i>'))}
+    ${fm('Q = IUt &nbsp;(31.5), &nbsp;&nbsp; Q = '+frac('U<sup>2</sup>','R')+'t &nbsp;(31.6)')}
+    ${P('Так как при последовательном соединении проводников сила тока везде одинакова, то количество теплоты, выделяемое в единицу времени, согласно формуле (31.4), будет больше в нагревательном элементе с большим сопротивлением. Из формулы (31.6) следует, что при параллельном соединении нагревательных элементов количество теплоты, выделяемое в каждом элементе в единицу времени, обратно пропорционально его сопротивлению.','Өткізгіштерді тізбектей жалғау кезінде ток күші оның өне бойында бірдей болғандықтан, (31.4) формулаға сәйкес уақыт бірлігі ішінде бөлініп шығатын жылу мөлшері кедергісі үлкен қыздыру элементінде көп болады. (31.6) формуласынан қыздыру элементтерін параллель жалғау кезінде уақыт бірлігі ішінде әрбір қыздыру элементінде бөлініп шығатын жылу мөлшері оның кедергісіне кері пропорционал екені шығады.')}`,
+    fig('fJ',L('Последовательно: горячее спираль с бо́льшим R; параллельно — с меньшим R','Тізбектей: R үлкен спираль ыстығырақ; параллель — R кіші спираль')))
+  +card(`<h2>${L('Мощность электрического тока','Электр тогының қуаты')}</h2>
+    ${P('Энергия, потребляемая в единицу времени электрическим прибором, или мощность тока является важной характеристикой любого электроприбора. Из курса физики 8 класса известно, что мощность тока равна P = A/t = Q/t. С учётом формул (31.4) и (31.6) получаем:','Уақыт бірлігі ішінде электр құралы пайдаланатын энергия немесе токтың қуаты кез келген электр құралының маңызды сипаттамасы болып табылады. 8-сыныптың физика курсынан токтың қуаты P = A/t = Q/t екені белгілі. (31.4) және (31.6) формулаларын ескеріп,')}
+    ${law(L('Мощность тока','Ток қуаты'),fm('P = I<sup>2</sup>R = '+frac('U<sup>2</sup>','R')+' = IU &nbsp; (31.7)')+L('Единицей мощности в СИ является ватт: 1 Вт = 1 Дж/с (в честь Джеймса Уатта).','Қуаттың ХБ жүйесіндегі бірлігі — ватт: 1 Вт = 1 Дж/с (Джеймс Уаттың құрметіне).'))}
+    ${P('Напряжение, считающееся безопасным для человека в сухом помещении, составляет до 36 В; для сырого помещения — до 12 В. Для предохранения от последствий короткого замыкания в цепь включают плавкие предохранители или распределительные щиты.','Құрғақ бөлмеде адам үшін қауіпсіз саналатын кернеу — 36 В-ға дейін, ылғалды бөлмеде — 12 В-ға дейін. Қысқа тұйықталудың салдарынан сақтану үшін тізбекке балқымалы сақтандырғыштар немесе тарату қалқандары қосылады.')}
+    ${exm(L('Пример','Мысал'),L('Электрочайник мощностью 2 кВт нагревает 1,5 л воды от 20 °C до 100 °C. Сколько времени это займёт, если потерь нет? (c = 4200 Дж/(кг·°C))','Қуаты 2 кВт электршәйнек 1,5 л суды 20 °C-тан 100 °C-қа дейін қыздырады. Шығын болмаса, бұл қанша уақыт алады? (c = 4200 Дж/(кг·°C))'),'Q = cmΔt = 4200·1,5·80 = 504 000 '+L('Дж','Дж')+'; &nbsp;t = Q/P = 504 000 / 2000 = 252 '+L('с','с')+' ≈ 4,2 '+L('мин','мин')+'.','252 '+L('с','с'))}`,
+    `<div class="tbl-wrap"><table class="cmp"><tr><th>${L('прибор','құрал')}</th><th>P</th><th>I ${L('при','кезінде')} 220 ${L('В','В')}</th></tr><tr><td>${L('светодиодная лампа','жарықдиодты шам')}</td><td>10 ${L('Вт','Вт')}</td><td>0,045 ${L('А','А')}</td></tr><tr><td>${L('лампа накаливания','қыздыру шамы')}</td><td>100 ${L('Вт','Вт')}</td><td>0,45 ${L('А','А')}</td></tr><tr><td>${L('гитарный комбоусилитель','гитара комбокүшейткіші')}</td><td>60 ${L('Вт','Вт')}</td><td>0,27 ${L('А','А')}</td></tr><tr><td>${L('электрочайник','электршәйнек')}</td><td>2000 ${L('Вт','Вт')}</td><td>9,1 ${L('А','А')}</td></tr></table></div><p class="muted" style="font-size:.9rem">${L('Таблица — дополнительно (в учебнике её нет).','Кесте — қосымша (оқулықта жоқ).')}</p>`)
+  +card(`<h2>${L('Дополнительно: КПД источника и короткое замыкание','Қосымша: ток көзінің ПӘК-і және қысқа тұйықталу')}</h2><p class="muted" style="font-size:.9rem">${L('Дополнительно (в § 30—31 этого нет; см. также приложение «Постоянный ток»).','Қосымша (§ 30—31-де жоқ; «Тұрақты ток» қосымшасын да қараңыз).')}</p>
+    ${fm('U = IR = ℰ − Ir')}
+    ${P('<b>Полная мощность</b> источника P<sub>полн</sub> = ℰI, <b>полезная</b> (во внешней цепи) P = I<sup>2</sup>R, <b>КПД</b> η = '+frac('P','P<sub>полн</sub>')+' = '+frac('R','R + r')+'.','Ток көзінің <b>толық қуаты</b> P<sub>толық</sub> = ℰI, <b>пайдалы қуаты</b> (сыртқы тізбекте) P = I<sup>2</sup>R, <b>ПӘК</b> η = '+frac('P','P<sub>толық</sub>')+' = '+frac('R','R + r')+'.')}
+    ${P('<b>Короткое замыкание</b>: R → 0, ток I<sub>кз</sub> = ℰ/r максимален, вся энергия выделяется внутри источника — провода и источник перегреваются. Поэтому нужны предохранители.','<b>Қысқа тұйықталу</b>: R → 0, ток I<sub>қт</sub> = ℰ/r ең үлкен, бүкіл энергия ток көзінің ішінде бөлінеді — сымдар мен ток көзі қызып кетеді. Сондықтан сақтандырғыштар қажет.')}
+    ${box(L('Наибольшая полезная мощность','Ең үлкен пайдалы қуат'),L('P = I<sup>2</sup>R максимальна при R = r: P<sub>max</sub> = ℰ<sup>2</sup>/(4r), при этом КПД = 50 %. Проверьте на модели «Полная цепь».','P = I<sup>2</sup>R мәні R = r болғанда ең үлкен: P<sub>max</sub> = ℰ<sup>2</sup>/(4r), бұл кезде ПӘК = 50 %. «Толық тізбек» моделінде тексеріңіз.'))}`,
+    fig('fPR',L('Полезная мощность P(R) при ℰ = 6 В, r = 2 Ом: максимум при R = r','ℰ = 6 В, r = 2 Ом кезіндегі пайдалы қуат P(R): максимумы R = r кезінде')))
+  +card(`<h2>${L('СРСП: принципы работы электрогитар','СӨЖ: электрогитараның жұмыс принциптері')}</h2><p class="muted" style="font-size:.9rem">${L('Дополнительный материал к СРСП по рабочей программе — в учебнике его нет. Числа приближённые, типичные для гитар.','Жұмыс бағдарламасы бойынша СӨЖ-ге қосымша материал — оқулықта жоқ. Сандар жуық, гитараларға тән.')}</p>
+    ${P('Под стальными струнами электрогитары стоит <b>звукосниматель</b>: постоянные магниты и катушка из тонкого провода (около 7000 витков). Колеблющаяся струна меняет магнитное поле, и в катушке возникает переменная ЭДС ℰ (доли вольта). Катушка — это <b>источник тока</b> со своим внутренним сопротивлением r ≈ 6—15 кОм.','Электрогитараның болат ішектерінің астында <b>дыбыс алғыш</b> тұр: тұрақты магниттер мен жіңішке сымнан жасалған катушка (шамамен 7000 орам). Тербелген ішек магнит өрісін өзгертеді де, катушкада айнымалы ЭҚК ℰ (вольттың үлестері) пайда болады. Катушка — өзінің ішкі кедергісі r ≈ 6—15 кОм бар <b>ток көзі</b>.')}
+    ${P('Регулятор громкости и вход усилителя образуют <b>внешнюю цепь</b> R. По закону Ома для полной цепи напряжение на входе усилителя U = IR = ℰ'+frac('R','R + r')+'. Чтобы сигнал не терялся, вход гитарного усилителя делают высокоомным (R ≈ 1 МОм ≫ r). Если включить гитару в низкоомный вход (≈ 10 кОм), напряжение упадёт почти вдвое, а высокие частоты «завалятся».','Дыбыс деңгейін реттегіш пен күшейткіштің кірісі <b>сыртқы тізбекті</b> R құрайды. Толық тізбек үшін Ом заңы бойынша күшейткіш кірісіндегі кернеу U = IR = ℰ'+frac('R','R + r')+'. Сигнал жоғалмауы үшін гитара күшейткішінің кірісі жоғары омды жасалады (R ≈ 1 МОм ≫ r). Гитараны төмен омды кіріске (≈ 10 кОм) қоссаңыз, кернеу екі есеге жуық төмендейді.')}
+    ${P('Усилитель отдаёт в динамик мощность P = U<sup>2</sup>/R<sub>дин</sub>: при R<sub>дин</sub> = 8 Ом и P = 50 Вт напряжение U = √(50·8) = 20 В, ток I = 2,5 А.','Күшейткіш динамикке P = U<sup>2</sup>/R<sub>дин</sub> қуат береді: R<sub>дин</sub> = 8 Ом және P = 50 Вт болғанда кернеу U = √(50·8) = 20 В, ток I = 2,5 А.')}
+    ${box(L('Задания СРСП','СӨЖ тапсырмалары'),L('1) Составьте схему: звукосниматель (ℰ, r) — регулятор громкости — усилитель — динамик. 2) Рассчитайте долю сигнала U/ℰ для r = 7 кОм и R = 1 МОм; 250 кОм; 10 кОм. 3) Подготовьте презентацию «Как электрогитара превращает колебания струны в звук».','1) Сызба құрыңыз: дыбыс алғыш (ℰ, r) — дыбыс реттегіш — күшейткіш — динамик. 2) r = 7 кОм және R = 1 МОм; 250 кОм; 10 кОм үшін сигнал үлесін U/ℰ есептеңіз. 3) «Электрогитара ішек тербелісін дыбысқа қалай айналдырады» тақырыбында презентация дайындаңыз.'))}`,
+    fig('fGt',L('Звукосниматель под струной — источник ЭДС с внутренним сопротивлением','Ішек астындағы дыбыс алғыш — ішкі кедергісі бар ЭҚК көзі')));
+  figFull($('#fC1'),{});
+  {const s=$('#fJ');sv(s,600,340);txt(s,L('последовательно','тізбектей'),150,30,{'text-anchor':'middle','font-weight':700});wire(s,[[40,110],[260,110]]);coilG(s,100,110,80,0.25,'2 '+L('Ом','Ом'));coilG(s,210,110,80,0.6,'5 '+L('Ом','Ом'));
+   txt(s,'I = const',150,170,{'text-anchor':'middle','fill':'var(--muted)'});txt(s,'Q ~ R',150,200,{'text-anchor':'middle','font-weight':700,fill:'#ea580c'});
+   txt(s,L('параллельно','параллель'),450,30,{'text-anchor':'middle','font-weight':700});wire(s,[[340,80],[340,240]]);wire(s,[[560,80],[560,240]]);wire(s,[[340,110],[400,110]]);wire(s,[[500,110],[560,110]]);wire(s,[[340,210],[400,210]]);wire(s,[[500,210],[560,210]]);
+   coilG(s,450,110,100,0.6,'2 '+L('Ом','Ом'));coilG(s,450,210,100,0.25,'5 '+L('Ом','Ом'));txt(s,'U = const, &nbsp;Q ~ 1/R'.replace('&nbsp;',' '),450,290,{'text-anchor':'middle','font-weight':700,fill:'#ea580c'});}
+  {const P=fplot($('#fPR'),{x0:-0.8,x1:12.5,y0:-0.4,y1:5.2,W:600,H:340,sx:1,sy:0.5,lx:2,ly:1});const f=R=>36*R/(R+2)**2;P.curve(f,0,12.5,{stroke:'var(--c1)','stroke-width':3.5});el('circle',{cx:P.X(2),cy:P.Y(4.5),r:7,fill:'var(--c4)'},$('#fPR'));txt($('#fPR'),'R = r',P.X(2)+10,P.Y(4.5)-10,{'font-weight':700,fill:'var(--c4)'});txt($('#fPR'),L('R, Ом','R, Ом'),P.X(12.5)-56,P.Y(0)-8,{'font-size':15,fill:'var(--muted)'});txt($('#fPR'),L('P, Вт','P, Вт'),P.X(0)+10,16,{'font-size':15,fill:'var(--muted)'});}
+  figPickup($('#fGt'),{A:1.4,ph:0});}
+
+/* ================= МОДЕЛИ ================= */
+const CM={E:6,r:2,R:8};
+function cDraw(){const{E,r,R}=CM;const I=fullI(E,R,r),U=I*R,P=I*I*R,Pf=E*I,eta=R/(R+r);
+  $('#cE').value=E;$('#cEv').textContent=fmt(E,3)+' '+L('В','В');$('#cr').value=r;$('#crv').textContent=fmt(r,3)+' '+L('Ом','Ом');$('#cR').value=R;$('#cRv').textContent=fmt(R,3)+' '+L('Ом','Ом');
+  figFull($('#cG'),{I,U,meters:true});
+  const Rm=Math.max(30,R+2),Pmax=E*E/(4*r);const pl=fplot($('#cP'),{x0:-Rm*0.05,x1:Rm,y0:-Pmax*0.1,y1:Pmax*1.25,W:600,H:300,sx:Rm/15,sy:Pmax/5,lx:Rm/6,ly:Pmax/2.5});pl.curve(x=>E*E*x/(x+r)**2,0,Rm,{stroke:'var(--c1)','stroke-width':3.5});
+  el('line',{x1:pl.X(r),x2:pl.X(r),y1:pl.Y(0),y2:pl.Y(Pmax),stroke:'var(--c2)','stroke-dasharray':'6 4','stroke-width':2},$('#cP'));txt($('#cP'),'R = r',pl.X(r)+6,pl.Y(Pmax)-8,{'font-weight':700,fill:'var(--c2)','font-size':15});
+  el('circle',{cx:pl.X(R),cy:pl.Y(P),r:7,fill:'var(--c4)'},$('#cP'));txt($('#cP'),L('R, Ом','R, Ом'),pl.X(Rm)-56,pl.Y(0)-8,{'font-size':15,fill:'var(--muted)'});txt($('#cP'),L('P, Вт','P, Вт'),pl.X(0)+10,16,{'font-size':15,fill:'var(--muted)'});
+  $('#cBtns').innerHTML=`<button class="btn ghost" data-c="0">${L('Короткое замыкание (R = 0)','Қысқа тұйықталу (R = 0)')}</button><button class="btn ghost" data-c="r">R = r</button><button class="btn ghost" data-c="30">${L('Почти разомкнута (R = 30 Ом)','Ажыратылуға жақын (R = 30 Ом)')}</button>`;
+  const st_=$('#cStat');st_.className='status '+(R===0?'bad':'inf');
+  st_.innerHTML=R===0?L(`Короткое замыкание: I<sub>кз</sub> = ℰ/r = ${fmt(I,3)} А, U = 0, вся мощность ${fmt(Pf,3)} Вт выделяется внутри источника!`,`Қысқа тұйықталу: I<sub>қт</sub> = ℰ/r = ${fmt(I,3)} А, U = 0, бүкіл ${fmt(Pf,3)} Вт қуат ток көзінің ішінде бөлінеді!`):
+    L(`I = ℰ/(R + r) = ${fmt(E,3)} / (${fmt(R,3)} + ${fmt(r,3)}) = ${fmt(I,3)} А; &nbsp;U = IR = ${fmt(U,3)} В; &nbsp;Ir = ${fmt(I*r,3)} В`,`I = ℰ/(R + r) = ${fmt(E,3)} / (${fmt(R,3)} + ${fmt(r,3)}) = ${fmt(I,3)} А; &nbsp;U = IR = ${fmt(U,3)} В; &nbsp;Ir = ${fmt(I*r,3)} В`);
+  $('#cRead').innerHTML=cell('I',fmt(I,3)+' '+L('А','А'))+cell(L('U на R','R-дегі U'),fmt(U,3)+' '+L('В','В'))+cell(L('P полезная = I²R','P пайдалы = I²R'),fmt(P,3)+' '+L('Вт','Вт'))+cell(L('P полная = ℰI','P толық = ℰI'),fmt(Pf,3)+' '+L('Вт','Вт'))+cell(L('КПД','ПӘК'),fmt(eta*100,3)+' %')+cell(L('A за 1 мин','1 мин-тағы A'),fmt(U*I*60,3)+' '+L('Дж','Дж'));
+  $('#cTip').innerHTML=L('Увеличивайте R: ток падает, а напряжение на нагрузке растёт к ℰ. Полезная мощность наибольшая при R = r, а КПД при этом 50 %.','R-ді арттырыңыз: ток азаяды, ал жүктемедегі кернеу ℰ-ге жақындайды. Пайдалы қуат R = r болғанда ең үлкен, ал ПӘК бұл кезде 50 %.');}
+[['cE','E'],['cr','r'],['cR','R']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{CM[k]=+e.target.value;cDraw();}));
+$('#cBtns').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const v=b.dataset.c;CM.R=v==='r'?Math.round(CM.r*2)/2:+v;cDraw();});
+// нагреватели
+const HM={con:'ser',U:12,R1:4,R2:10,t:60};
+function hDraw(){const{U,R1,R2,t}=HM;const ser=HM.con==='ser';let I1,I2,U1,U2;
+  if(ser){I1=I2=U/(R1+R2);U1=I1*R1;U2=I2*R2;}else{U1=U2=U;I1=U/R1;I2=U/R2;}const P1=I1*I1*R1,P2=I2*I2*R2,Q1=P1*t,Q2=P2*t;
+  $('#hCon').innerHTML=[['ser',L('последовательно','тізбектей')],['par',L('параллельно','параллель')]].map(([k,n])=>`<button data-h="${k}" aria-pressed="${HM.con===k}">${n}</button>`).join('');
+  $('#hU').value=U;$('#hUv').textContent=U+' '+L('В','В');$('#hR1').value=R1;$('#hR1v').textContent=R1+' '+L('Ом','Ом');$('#hR2').value=R2;$('#hR2v').textContent=R2+' '+L('Ом','Ом');$('#hT').value=t;$('#hTv').textContent=t+' '+L('с','с');
+  const s=sv($('#hG'),600,400);const pm=Math.max(P1,P2,1);
+  if(ser){wire(s,[[60,120],[60,60],[540,60],[540,120]]);wire(s,[[60,120],[110,120]]);wire(s,[[250,120],[340,120]]);wire(s,[[490,120],[540,120]]);battG(s,300,60,'');coilG(s,180,120,140,P1/pm,'R₁');coilG(s,420,120,140,P2/pm,'R₂');}
+  else{wire(s,[[60,60],[540,60]]);battG(s,300,60,'');wire(s,[[60,60],[60,200]]);wire(s,[[540,60],[540,200]]);wire(s,[[60,120],[230,120]]);wire(s,[[370,120],[540,120]]);wire(s,[[60,200],[230,200]]);wire(s,[[370,200],[540,200]]);coilG(s,300,120,140,P1/pm,'R₁');coilG(s,300,200,140,P2/pm,'R₂');}
+  const bw=90,base=370,qm=Math.max(Q1,Q2);[[Q1,'Q₁',200],[Q2,'Q₂',400]].forEach(([q,n,x])=>{const h=120*q/qm;el('rect',{x:x-bw/2,y:base-h,width:bw,height:h,fill:'#f97316','fill-opacity':.75},s);txt(s,n+' = '+fmt(q,3)+' '+L('Дж','Дж'),x,base-h-8,{'text-anchor':'middle','font-weight':700,'font-size':16});});
+  el('line',{x1:120,x2:480,y1:base,y2:base,stroke:INK,'stroke-width':2},s);
+  const st_=$('#hStat');st_.className='status inf';const hot=Q1>Q2?'R₁':Q2>Q1?'R₂':L('обе одинаково','екеуі бірдей');
+  st_.innerHTML=ser?L(`Последовательно: ток одинаков I = ${fmt(I1,3)} А, Q = I²Rt — больше тепла в спирали с бо́льшим сопротивлением. Горячее: ${hot}.`,`Тізбектей: ток бірдей I = ${fmt(I1,3)} А, Q = I²Rt — кедергісі үлкен спиральда жылу көп. Ыстығырақ: ${hot}.`):L(`Параллельно: напряжение одинаково U = ${U} В, Q = U²t/R — больше тепла в спирали с меньшим сопротивлением. Горячее: ${hot}.`,`Параллель: кернеу бірдей U = ${U} В, Q = U²t/R — кедергісі кіші спиральда жылу көп. Ыстығырақ: ${hot}.`);
+  $('#hRead').innerHTML=cell('I₁, I₂',fmt(I1,3)+'; '+fmt(I2,3)+' '+L('А','А'))+cell('U₁, U₂',fmt(U1,3)+'; '+fmt(U2,3)+' '+L('В','В'))+cell('P₁, P₂',fmt(P1,3)+'; '+fmt(P2,3)+' '+L('Вт','Вт'))+cell('Q₁ + Q₂',fmt(Q1+Q2,3)+' '+L('Дж','Дж'));
+  $('#hTip').innerHTML=L('Сравните общее количество теплоты при последовательном и параллельном соединении тех же спиралей: при параллельном оно больше, потому что общее сопротивление меньше.','Сол спиральдарды тізбектей және параллель жалғағандағы жалпы жылу мөлшерін салыстырыңыз: параллельде ол көп, себебі жалпы кедергі кіші.');}
+$('#hCon').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;HM.con=b.dataset.h;hDraw();});
+[['hU','U'],['hR1','R1'],['hR2','R2'],['hT','t']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{HM[k]=+e.target.value;hDraw();}));
+// электрогитара
+const GM={pk:'sc',ld:'amp',A:1,P:20,ph:0,run:null};
+const PICK=()=>[{k:'sc',n:L('сингл (r ≈ 6 кОм)','сингл (r ≈ 6 кОм)'),r:6e3,E:0.25},{k:'hb',n:L('хамбакер (r ≈ 14 кОм)','хамбакер (r ≈ 14 кОм)'),r:14e3,E:0.5}];
+const LOADS=()=>[{k:'amp',n:L('гитарный усилитель, 1 МОм','гитара күшейткіші, 1 МОм'),R:1e6},{k:'vol',n:L('регулятор 250 кОм + усилитель','250 кОм реттегіш + күшейткіш'),R:2e5},{k:'line',n:L('линейный вход, 10 кОм','желілік кіріс, 10 кОм'),R:1e4}];
+let AC=null;function gPlay(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const pk=PICK().find(x=>x.k===GM.pk),ld=LOADS().find(x=>x.k===GM.ld);const k=ld.R/(ld.R+pk.r);
+  const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+0.02;o.type='sawtooth';o.frequency.value=110;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=GM.ld==='line'?900:3500;
+  const amp=Math.min(0.4,0.32*k*GM.A);g.gain.setValueAtTime(amp,t0);g.gain.exponentialRampToValueAtTime(0.0005,t0+2.2);o.connect(f).connect(g).connect(AC.destination);o.start(t0);o.stop(t0+2.3);}catch(e){}}
+function gDraw(){const pk=PICK().find(x=>x.k===GM.pk),ld=LOADS().find(x=>x.k===GM.ld);const E=pk.E*GM.A,k=ld.R/(ld.R+pk.r),U=E*k,I=E/(ld.R+pk.r);const Ud=Math.sqrt(GM.P*8),Id=Ud/8;
+  $('#gPick').innerHTML=PICK().map(x=>`<button data-pk="${x.k}" aria-pressed="${GM.pk===x.k}">${x.n}</button>`).join('');
+  $('#gLoad').innerHTML=LOADS().map(x=>`<button data-ld="${x.k}" aria-pressed="${GM.ld===x.k}">${x.n}</button>`).join('');
+  $('#gA').value=GM.A;$('#gAv').textContent=L('амплитуда ×','амплитуда ×')+fmt(GM.A,2);$('#gP').value=GM.P;$('#gPv').textContent=GM.P+' '+L('Вт','Вт');
+  figPickup($('#gG'),{A:GM.A,ph:GM.ph});
+  const pl=fplot($('#gW'),{x0:-0.2,x1:10.3,y0:-1.15,y1:1.15,W:600,H:260,sx:1,sy:0.25,lx:2,ly:0.5});const em=pk.E*2;
+  pl.curve(x=>E/em*Math.sin(2*Math.PI*x/2.5)*Math.exp(-x/9),0,10.2,{stroke:'#94a3b8','stroke-width':2.5,'stroke-dasharray':'6 4'});pl.curve(x=>U/em*Math.sin(2*Math.PI*x/2.5)*Math.exp(-x/9),0,10.2,{stroke:'var(--c1)','stroke-width':3.5});
+  txt($('#gW'),L('ℰ катушки (пунктир) и U на входе усилителя','катушка ℰ-і (үзік сызық) және күшейткіш кірісіндегі U'),300,20,{'text-anchor':'middle','font-size':14,fill:'var(--muted)'});
+  $('#gBtns').innerHTML=`<button class="btn" data-g="play">${L('▶ Щипок струны','▶ Ішекті шерту')}</button>`;
+  const st_=$('#gStat');st_.className='status '+(k>0.9?'ok':'bad');
+  st_.innerHTML=L(`Закон Ома для полной цепи: U = ℰ·R/(R + r) = ${fmt(E*1000,3)} мВ · ${fmt(k,3)} = ${fmt(U*1000,3)} мВ. До усилителя доходит ${fmt(k*100,3)} % сигнала.`,`Толық тізбек үшін Ом заңы: U = ℰ·R/(R + r) = ${fmt(E*1000,3)} мВ · ${fmt(k,3)} = ${fmt(U*1000,3)} мВ. Күшейткішке сигналдың ${fmt(k*100,3)} %-ы жетеді.`);
+  $('#gRead').innerHTML=cell(L('ℰ катушки','катушка ℰ-і'),fmt(E*1000,3)+' '+L('мВ','мВ'))+cell('r',fmt(pk.r/1000,3)+' '+L('кОм','кОм'))+cell('R',ld.R>=1e6?'1 '+L('МОм','МОм'):fmt(ld.R/1000,3)+' '+L('кОм','кОм'))+cell('I',sci(I,3)+' '+L('А','А'))+cell(L('динамик 8 Ом: U','динамик 8 Ом: U'),fmt(Ud,3)+' '+L('В','В'))+cell(L('динамик: I','динамик: I'),fmt(Id,3)+' '+L('А','А'));
+  $('#gTip').innerHTML=L('Звукосниматель — источник с большим внутренним сопротивлением, поэтому внешнее сопротивление должно быть намного больше r. Ползунок P — мощность усилителя на динамике 8 Ом: U = √(PR), I = U/R. Дополнительный материал (СРСП).','Дыбыс алғыш — ішкі кедергісі үлкен ток көзі, сондықтан сыртқы кедергі r-ден әлдеқайда үлкен болуы керек. P жүгірткісі — 8 Ом динамиктегі күшейткіш қуаты: U = √(PR), I = U/R. Қосымша материал (СӨЖ).');}
+$('#gPick').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;GM.pk=b.dataset.pk;gDraw();});
+$('#gLoad').addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!b)return;GM.ld=b.dataset.ld;gDraw();});
+[['gA','A'],['gP','P']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{GM[k]=+e.target.value;gDraw();}));
+$('#gBtns').addEventListener('click',e=>{if(!e.target.closest('[data-g]'))return;gPlay();if(GM.run)clearInterval(GM.run);let n=0;GM.run=setInterval(()=>{GM.ph+=0.9;n++;if(!$('#p-gtr').hidden)figPickup($('#gG'),{A:GM.A*Math.exp(-n/40),ph:GM.ph});if(n>90){clearInterval(GM.run);GM.run=null;GM.ph=0;figPickup($('#gG'),{A:GM.A,ph:0});}},30);});
+function drawModel(){cDraw();hDraw();gDraw();}
+
+/* ================= ГЕНЕРАТОРЫ ЗАДАЧ ================= */
+const F_=frac;
+const U_={Om:()=>L('Ом','Ом'),A:()=>L('А','А'),V:()=>L('В','В'),C:()=>L('Кл','Кл'),kg:()=>L('кг','кг'),g:()=>L('г','г'),s:()=>L('с','с'),ms:()=>L('м/с','м/с'),J:()=>L('Дж','Дж'),kgC:()=>L('кг/Кл','кг/Кл'),Vm:()=>L('В/м','В/м')};
+function nums(ans,unit,cands,sig=3,f=fmt){const tag=v=>f(v,sig)+(unit?' '+unit:'');const A=tag(ans);const seen=new Set([A]);const w=[];
+  for(const c of cands.concat([ans*2,ans/2,ans*10,ans/10,ans*4,ans*3,ans/3])){if(!isFinite(c)||c<=0)continue;const s=tag(c);if(!seen.has(s)){seen.add(s);w.push(s);}if(w.length===4)break;}return{a:A,w};}
+const QQ=(q,a,w,steps,chk)=>({q,a,w,av:null,steps,chk});
+const uV=()=>L('В','В'),uA_=()=>L('А','А'),uOm=()=>L('Ом','Ом'),uW=()=>L('Вт','Вт'),uJ=()=>L('Дж','Дж');
+// 1) закон Ома для полной цепи
+function gFull(){const md=pick(['I','I','U','r','E']);const E=pick([1.5,3,4.5,6,9,12]),r=pick([0.5,1,1.5,2]),R=pick([2,4,5,8,10,12,20]);const I=E/(R+r),U=I*R;
+  if(md==='I'){const o=nums(I,uA_(),[E/R,E/r,E*(R+r),E/(R-r)]);return QQ(L(`ЭДС источника ${fmt(E,3)} В, внутреннее сопротивление ${fmt(r,3)} Ом, сопротивление нагрузки ${R} Ом. Найдите силу тока в цепи.`,`Ток көзінің ЭҚК ${fmt(E,3)} В, ішкі кедергісі ${fmt(r,3)} Ом, жүктеме кедергісі ${R} Ом. Тізбектегі ток күшін табыңыз.`),o.a,o.w,
+    [st(L('Закон Ома для полной цепи (30.7):','Толық тізбек үшін Ом заңы (30.7):'),`I = ${F_('ℰ','R + r')} = ${F_(fmt(E,3),R+' + '+fmt(r,3))} = ${o.a}`)],[I,E/(R+r)]);}
+  if(md==='U'){const o=nums(U,uV(),[E,I*r,E-U*0.5,E*R/r]);return QQ(L(`ЭДС источника ${fmt(E,3)} В, внутреннее сопротивление ${fmt(r,3)} Ом. Найдите напряжение на нагрузке сопротивлением ${R} Ом.`,`Ток көзінің ЭҚК ${fmt(E,3)} В, ішкі кедергісі ${fmt(r,3)} Ом. Кедергісі ${R} Ом жүктемедегі кернеуді табыңыз.`),o.a,o.w,
+    [st(L('Сила тока:','Ток күші:'),`I = ${F_('ℰ','R + r')} = ${fmt(I,3)} ${uA_()}`),st(L('Напряжение на нагрузке:','Жүктемедегі кернеу:'),`U = IR = ${fmt(I,3)}·${R} = ${o.a}`)],[U,E-I*r]);}
+  if(md==='r'){const Ii=pick([0.5,1,1.5,2]),Ee=pick([6,9,12]);const Uu=pick([0.9,0.95,0.8])*Ee;const rr=(Ee-Uu)/Ii;const o=nums(rr,uOm(),[Uu/Ii,Ee/Ii,(Ee+Uu)/Ii]);
+    return QQ(L(`ЭДС источника ${Ee} В. При силе тока ${fmt(Ii,3)} А напряжение на нагрузке равно ${fmt(Uu,3)} В. Вычислите внутреннее сопротивление источника.`,`Ток көзінің ЭҚК ${Ee} В. Ток күші ${fmt(Ii,3)} А кезінде жүктемедегі кернеу ${fmt(Uu,3)} В тең. Ток көзінің ішкі кедергісін есептеңіз.`),o.a,o.w,
+    [st(L('ЭДС = напряжение на нагрузке + падение напряжения внутри источника:','ЭҚК = жүктемедегі кернеу + ток көзі ішіндегі кернеудің түсуі:'),'ℰ = U + Ir'),st(L('Отсюда','Осыдан'),`r = ${F_('ℰ − U','I')} = ${F_(Ee+' − '+fmt(Uu,3),fmt(Ii,3))} = ${o.a}`)],[rr,(Ee-Uu)/Ii]);}
+  const o=nums(E,uV(),[I*R,I*r,I*(R-r)]);return QQ(L(`В цепи с нагрузкой ${R} Ом и источником с внутренним сопротивлением ${fmt(r,3)} Ом течёт ток ${fmt(I,4)} А. Найдите ЭДС источника.`,`Жүктемесі ${R} Ом, ішкі кедергісі ${fmt(r,3)} Ом ток көзі бар тізбекте ${fmt(I,4)} А ток жүреді. Ток көзінің ЭҚК-ін табыңыз.`),o.a,o.w,
+    [st(L('Из закона Ома для полной цепи:','Толық тізбек үшін Ом заңынан:'),`ℰ = I(R + r) = ${fmt(I,4)}·(${R} + ${fmt(r,3)}) = ${o.a}`)],[E,I*(R+r)]);}
+// 2) короткое замыкание
+function gShort(){const E=pick([1.5,4.5,6,9,12]),r=pick([0.1,0.2,0.5,1,1.5]);const md=pick(['I','r']);const Ik=E/r;
+  if(md==='I'){const o=nums(Ik,uA_(),[E*r,r/E,E/(r+1)]);return QQ(L(`Найдите силу тока короткого замыкания источника с ЭДС ${fmt(E,3)} В и внутренним сопротивлением ${fmt(r,3)} Ом.`,`ЭҚК ${fmt(E,3)} В, ішкі кедергісі ${fmt(r,3)} Ом ток көзінің қысқа тұйықталу тогын табыңыз.`),o.a,o.w,
+    [st(L('При коротком замыкании R → 0:','Қысқа тұйықталуда R → 0:'),`I<sub>${L('кз','қт')}</sub> = ${F_('ℰ','r')} = ${F_(fmt(E,3),fmt(r,3))} = ${o.a}`)],[Ik,E/(0+r)]);}
+  const o=nums(r,uOm(),[E*Ik,Ik/E,E/Ik*10]);return QQ(L(`ЭДС батареи ${fmt(E,3)} В, ток короткого замыкания ${fmt(Ik,3)} А. Найдите внутреннее сопротивление.`,`Батареяның ЭҚК ${fmt(E,3)} В, қысқа тұйықталу тогы ${fmt(Ik,3)} А. Ішкі кедергіні табыңыз.`),o.a,o.w,[st(L('Из I<sub>кз</sub> = ℰ/r:','I<sub>қт</sub> = ℰ/r өрнегінен:'),`r = ${F_('ℰ','I<sub>'+L('кз','қт')+'</sub>')} = ${o.a}`)],[r,E/Ik]);}
+// 3) закон Джоуля — Ленца
+function gJoule(){const md=pick(['I','U']);const R=pick([5,10,20,40,44,50,100]),tm=pick([1,2,5,10,15]);const t=tm*60;
+  if(md==='I'){const I=pick([0.5,1,2,3,4,5]);const Q=I*I*R*t;const o=nums(Q/1000,L('кДж','кДж'),[I*R*t/1000,I*I*R*tm/1000,I*I*R*t,Q/500]);
+    return QQ(L(`Какое количество теплоты выделится в проводнике сопротивлением ${R} Ом за ${tm} мин при силе тока ${fmt(I,3)} А?`,`Кедергісі ${R} Ом өткізгіште ${fmt(I,3)} А ток күшінде ${tm} мин ішінде қанша жылу мөлшері бөлінеді?`),o.a,o.w,
+      [st(L('Время в СИ:','Уақыт СИ-де:'),`t = ${tm}·60 = ${t} ${L('с','с')}`),st(L('Закон Джоуля — Ленца (31.4):','Джоуль — Ленц заңы (31.4):'),`Q = I<sup>2</sup>Rt = ${fmt(I,3)}<sup>2</sup>·${R}·${t} = ${fmt(Q,6)} ${uJ()} = ${o.a}`)],[Q/1000,I*I*R*t/1000]);}
+  const U=pick([12,36,110,220]);const Q=U*U/R*t;const o=nums(Q/1000,L('кДж','кДж'),[U*U*R*t/1e9,U*U/R*tm/1000,U/R*t/1000,Q/100]);
+  return QQ(L(`Спираль сопротивлением ${R} Ом включена в сеть напряжением ${U} В. Сколько теплоты выделится за ${tm} мин?`,`Кедергісі ${R} Ом спираль кернеуі ${U} В желіге қосылған. ${tm} мин ішінде қанша жылу бөлінеді?`),o.a,o.w,
+    [st(L('Время в СИ:','Уақыт СИ-де:'),`t = ${t} ${L('с','с')}`),st(L('Формула (31.6):','(31.6) формула:'),`Q = ${F_('U<sup>2</sup>','R')}t = ${F_(U+'<sup>2</sup>',R)}·${t} = ${fmt(Q,6)} ${uJ()} = ${o.a}`)],[Q/1000,(U/R)*U*t/1000]);}
+// 4) мощность
+function gPower(){const md=pick(['R','I','P']);const U=220,P=pick([25,40,60,75,100,500,1000,2000]);
+  if(md==='R'){const R=U*U/P;const o=nums(R,uOm(),[U/P,P/U,U*P/1000,P*P/U]);return QQ(L(`На лампе (приборе) написано «${U} В, ${P} Вт». Найдите его сопротивление в рабочем режиме.`,`Шамда (құралда) «${U} В, ${P} Вт» деп жазылған. Жұмыс режиміндегі кедергісін табыңыз.`),o.a,o.w,
+    [st(L('Из (31.7): P = U²/R','(31.7)-ден: P = U²/R'),`R = ${F_('U<sup>2</sup>','P')} = ${F_(U+'<sup>2</sup>',P)} = ${o.a}`)],[R,U/(P/U)]);}
+  if(md==='I'){const I=P/U;const o=nums(I,uA_(),[U/P,P*U/1000,Math.sqrt(P/U)]);return QQ(L(`Какой ток потребляет прибор мощностью ${P} Вт, включённый в сеть ${U} В?`,`Қуаты ${P} Вт құрал ${U} В желіге қосылған. Ол қандай ток тұтынады?`),o.a,o.w,
+    [st(L('P = IU, отсюда','P = IU, осыдан'),`I = ${F_('P','U')} = ${F_(P,U)} = ${o.a}`)],[I,P/U]);}
+  const I=pick([0.5,1,2,2.5,3]),R=pick([4,8,10,20]);const Pp=I*I*R;const o=nums(Pp,uW(),[I*R,I*I/R,I*R*R]);return QQ(L(`Через резистор сопротивлением ${R} Ом идёт ток ${fmt(I,3)} А. Найдите мощность тока.`,`Кедергісі ${R} Ом резистор арқылы ${fmt(I,3)} А ток өтеді. Ток қуатын табыңыз.`),o.a,o.w,
+    [st(L('Формула (31.7):','(31.7) формула:'),`P = I<sup>2</sup>R = ${fmt(I,3)}<sup>2</sup>·${R} = ${o.a}`)],[Pp,(I*R)*I]);}
+// 5) электрочайник
+function gKettle(){const P=pick([1000,1500,2000,2200]),V=pick([0.5,1,1.5,2]),t1=pick([10,15,20]),eta=pick([1,0.8,0.9]);const Q=4200*V*(100-t1);const t=Q/(eta*P);const o=nums(t/60,L('мин','мин'),[Q/P/60,t,Q*eta/P/60,4200*V*100/(eta*P)/60]);
+  return QQ(L(`Электрочайник мощностью ${P} Вт нагревает ${fmt(V,3)} л воды от ${t1} °C до кипения (100 °C)${eta<1?`, КПД ${eta*100} %`:', потерь нет'}. Сколько минут нужно? c = 4200 Дж/(кг·°C).`,`Қуаты ${P} Вт электршәйнек ${fmt(V,3)} л суды ${t1} °C-тан қайнағанға дейін (100 °C) қыздырады${eta<1?`, ПӘК ${eta*100} %`:', шығын жоқ'}. Неше минут қажет? c = 4200 Дж/(кг·°C).`),o.a,o.w,
+    [st(L('Масса воды:','Судың массасы:'),`m = ${fmt(V,3)} ${L('кг','кг')}`),st(L('Теплота на нагрев:','Қыздыруға кететін жылу:'),`Q = cmΔt = 4200·${fmt(V,3)}·${100-t1} = ${fmt(Q,6)} ${uJ()}`),st(L('Время:','Уақыт:'),`t = ${F_('Q','ηP')} = ${fmt(t,4)} ${L('с','с')} = ${o.a}`)],[t/60,4200*V*(100-t1)/(eta*P*60)]);}
+// 6) последовательно / параллельно
+function gSerPar(){const R1=pick([2,3,4,5]),k=pick([2,3,4]);const R2=R1*k;const md=pick(['ser','par']);const A=md==='ser'?(k+'')+L(' раза больше во второй (R₂)',' есе көп екіншісінде (R₂)'):(k+'')+L(' раза больше в первой (R₁)',' есе көп біріншісінде (R₁)');
+  const w=[md==='ser'?k+L(' раза больше в первой (R₁)',' есе көп біріншісінде (R₁)'):k+L(' раза больше во второй (R₂)',' есе көп екіншісінде (R₂)'),L('одинаково','бірдей'),(k*k)+(md==='ser'?L(' раз больше во второй (R₂)',' есе көп екіншісінде (R₂)'):L(' раз больше в первой (R₁)',' есе көп біріншісінде (R₁)'))];
+  return QQ(L(`Две спирали R₁ = ${R1} Ом и R₂ = ${R2} Ом соединены ${md==='ser'?'последовательно':'параллельно'} и подключены к источнику. В какой выделяется больше теплоты и во сколько раз?`,`R₁ = ${R1} Ом және R₂ = ${R2} Ом екі спираль ${md==='ser'?'тізбектей':'параллель'} жалғанып, ток көзіне қосылған. Қайсысында жылу көп бөлінеді және неше есе?`),A,w,
+    [st(md==='ser'?L('Ток одинаков, Q = I²Rt:','Ток бірдей, Q = I²Rt:'):L('Напряжение одинаково, Q = U²t/R:','Кернеу бірдей, Q = U²t/R:'),md==='ser'?`Q₂/Q₁ = R₂/R₁ = ${k}`:`Q₁/Q₂ = R₂/R₁ = ${k}`)],[k,R2/R1]);}
+// 7) КПД и полезная мощность
+function gEff(){const E=pick([6,9,12,24]),r=pick([0.5,1,2]),R=pick([2,4,6,8,10]);const I=E/(R+r);const md=pick(['eta','P','Pmax']);
+  if(md==='eta'){const e=R/(R+r)*100;const o=nums(e,'%',[r/(R+r)*100,R/r*100,(R+r)/R*50],3);return QQ(L(`Найдите КПД источника (ℰ = ${E} В, r = ${fmt(r,3)} Ом), если сопротивление нагрузки ${R} Ом.`,`Жүктеме кедергісі ${R} Ом болса, ток көзінің (ℰ = ${E} В, r = ${fmt(r,3)} Ом) ПӘК-ін табыңыз.`),o.a,o.w,
+    [st(L('КПД = полезная мощность / полная мощность:','ПӘК = пайдалы қуат / толық қуат:'),`η = ${F_('I<sup>2</sup>R','ℰI')} = ${F_('R','R + r')} = ${F_(R,R+' + '+fmt(r,3))} = ${o.a}`)],[e,(I*I*R)/(E*I)*100]);}
+  if(md==='P'){const P=I*I*R;const o=nums(P,uW(),[E*I,I*I*r,E*E/R]);return QQ(L(`Источник: ℰ = ${E} В, r = ${fmt(r,3)} Ом; нагрузка R = ${R} Ом. Найдите полезную мощность (во внешней цепи).`,`Ток көзі: ℰ = ${E} В, r = ${fmt(r,3)} Ом; жүктеме R = ${R} Ом. Пайдалы қуатты (сыртқы тізбекте) табыңыз.`),o.a,o.w,
+    [st(L('Сила тока:','Ток күші:'),`I = ${F_('ℰ','R + r')} = ${fmt(I,4)} ${uA_()}`),st(L('Полезная мощность:','Пайдалы қуат:'),`P = I<sup>2</sup>R = ${o.a}`)],[P,E*E*R/(R+r)**2]);}
+  const Pm=E*E/(4*r);const o=nums(Pm,uW(),[E*E/r,E*E/(2*r),E/(4*r)]);return QQ(L(`Какую наибольшую полезную мощность может отдать во внешнюю цепь источник с ℰ = ${E} В и r = ${fmt(r,3)} Ом?`,`ℰ = ${E} В және r = ${fmt(r,3)} Ом ток көзі сыртқы тізбекке қандай ең үлкен пайдалы қуат бере алады?`),o.a,o.w,
+    [st(L('Максимум при R = r:','R = r болғанда максимум:'),`I = ${F_('ℰ','2r')}, &nbsp;P<sub>max</sub> = I<sup>2</sup>r = ${F_('ℰ<sup>2</sup>','4r')} = ${o.a}`)],[Pm,(E/(2*r))**2*r]);}
+// 8) электрогитара (СРСП)
+function gGuitar(){const md=pick(['U','U','sp']);
+  if(md==='U'){const E=pick([100,200,300,500]),r=pick([6,8,10,14]),R=pick([10,50,250,1000]);const U=E*R/(R+r);const o=nums(U,L('мВ','мВ'),[E*r/(R+r),E,E*R/r,E/2]);
+    return QQ(L(`Звукосниматель электрогитары — источник с ЭДС ${E} мВ и внутренним сопротивлением ${r} кОм. Вход усилителя имеет сопротивление ${R>=1000?'1 МОм':R+' кОм'}. Какое напряжение подаётся на вход усилителя?`,`Электрогитара дыбыс алғышы — ЭҚК-і ${E} мВ, ішкі кедергісі ${r} кОм ток көзі. Күшейткіш кірісінің кедергісі ${R>=1000?'1 МОм':R+' кОм'}. Күшейткіш кірісіне қандай кернеу беріледі?`),o.a,o.w,
+      [st(L('Закон Ома для полной цепи:','Толық тізбек үшін Ом заңы:'),`I = ${F_('ℰ','R + r')}`),st(L('Напряжение на входе (внешнем сопротивлении):','Кірістегі (сыртқы кедергідегі) кернеу:'),`U = IR = ℰ${F_('R','R + r')} = ${E}·${F_(R,R+' + '+r)} = ${o.a}`)],[U,E-E*r/(R+r)]);}
+  const P=pick([10,20,30,50,100]),R=pick([4,8,16]);const U=Math.sqrt(P*R);const o=nums(U,uV(),[P/R,P*R,Math.sqrt(P/R)]);
+  return QQ(L(`Гитарный усилитель отдаёт мощность ${P} Вт в динамик сопротивлением ${R} Ом. Найдите напряжение на динамике.`,`Гитара күшейткіші кедергісі ${R} Ом динамикке ${P} Вт қуат береді. Динамиктегі кернеуді табыңыз.`),o.a,o.w,
+    [st(L('Из P = U²/R:','P = U²/R өрнегінен:'),`U = √(PR) = √(${P}·${R}) = ${o.a}`)],[U,P/Math.sqrt(P/R)]);}
+const GENS={full:gFull,short:gShort,joule:gJoule,power:gPower,kettle:gKettle,serpar:gSerPar,eff:gEff,guitar:gGuitar};
+const GN=()=>({full:L('Закон Ома для полной цепи','Толық тізбек үшін Ом заңы'),short:L('Короткое замыкание','Қысқа тұйықталу'),joule:L('Закон Джоуля — Ленца','Джоуль — Ленц заңы'),power:L('Мощность тока','Ток қуаты'),kettle:L('Нагрев воды','Суды қыздыру'),serpar:L('Последовательно и параллельно','Тізбектей және параллель'),eff:L('КПД и полезная мощность','ПӘК және пайдалы қуат'),guitar:L('Электрогитара (СРСП)','Электрогитара (СӨЖ)')});
+function renderConst(){const c=$('#sConst');if(!c)return;c.innerHTML=`<p class="m" style="line-height:2">I = ${F_('ℰ','R + r')}, &nbsp;U = IR = ℰ − Ir<br>I<sub>${L('кз','қт')}</sub> = ℰ/r<br>A = IUt, &nbsp;Q = I<sup>2</sup>Rt = ${F_('U<sup>2</sup>','R')}t<br>P = IU = I<sup>2</sup>R = ${F_('U<sup>2</sup>','R')}<br>η = ${F_('R','R + r')}</p><p>c<sub>${L('воды','су')}</sub> = 4200 ${L('Дж/(кг·°C)','Дж/(кг·°C)')}<br>1 ${L('кВт·ч','кВт·сағ')} = 3,6·10⁶ ${L('Дж','Дж')}</p>`;}
+
+function optList(T){const seen=new Set([strip(T.a)]);const w=[];const ex=T.av!=null&&Math.abs(T.av-Math.round(T.av))<1e-9?[T.av+1,T.av*2,T.av-1,T.av+2,T.av*3].map(v=>neg(Math.round(v))):[];for(const x of T.w.concat(ex)){const s=strip(String(x));if(!seen.has(s)&&!/NaN|undefined|Infinity/.test(s)){seen.add(s);w.push(x);}if(w.length===3)break;}return w;}
+/* ================= РЕШАТЕЛЬ ================= */
+let TEACH=false;try{TEACH=localStorage.getItem('ohp-teach')==='1';}catch(e){}
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('teach')){TEACH=e.target.checked;try{localStorage.setItem('ohp-teach',TEACH?'1':'0');}catch(_){}document.querySelectorAll('.teach').forEach(c=>c.checked=TEACH);drawSolve();}});
+const S={gen:'full',seed:1,shown:0,ans:false,picks:[]};
+const LET='АБВГ';
+function drawSolve(){const T=withSeed(S.seed,()=>GENS[S.gen]());const opts=withSeed(S.seed+7,()=>shuffle([{h:T.a,ok:1},...optList(T).map(h=>({h,ok:0}))]));
+  $('#sGen').innerHTML=Object.entries(GN()).map(([k,n])=>`<button data-g="${k}" aria-pressed="${S.gen===k}">${n}</button>`).join('');
+  $('#sEq').innerHTML=T.q;document.querySelectorAll('.teach').forEach(c=>c.checked=TEACH);
+  const N=T.steps.length,n=TEACH?N:Math.min(S.shown,N),ansOn=TEACH||S.ans||n>=N;
+  $('#sWork').innerHTML=L('Место для решения: включите ручку ✎ (справа внизу) и решайте прямо здесь. Затем выберите ответ ниже.','Шешуге арналған орын: қаламды ✎ (оң жақ төменде) қосып, осы жерде шешіңіз. Содан кейін төменнен жауапты таңдаңыз.');
+  const solved=S.picks.some(i=>opts[i]&&opts[i].ok),last=S.picks[S.picks.length-1];
+  $('#sCheck').innerHTML=TEACH?'':`<span class="lbl">${L('Проверьте себя: какой ответ у вас получился?','Өзіңізді тексеріңіз: қандай жауап шықты?')}</span><div class="opts">`+opts.map((o,i)=>`<button class="opt ${S.picks.includes(i)?(o.ok?'right':'wrong'):''}" data-o="${i}" ${solved?'disabled':''}><span class="k">${LET[i]}</span><span class="m">${o.h}</span></button>`).join('')+'</div>'+
+    (last===undefined?'':solved?`<div class="fb ok">${L('Верно! Сравните своё решение с решением по шагам.','Дұрыс! Шешіміңізді қадамдық шешіммен салыстырыңыз.')}</div>`:`<div class="fb bad">${L('Неверно. Проверьте вычисления и попробуйте ещё раз — или откройте подсказку.','Қате. Есептеулерді тексеріп, қайталап көріңіз — немесе кеңесті ашыңыз.')}</div>`);
+  $('#sSteps').innerHTML=T.steps.slice(0,n).map(s=>`<li><div><span class="why">${s.why}</span><span class="mx">${s.mx}</span></div></li>`).join('');
+  $('#sAns').innerHTML=ansOn?`<div class="answer" style="margin-top:12px">${L('Ответ','Жауабы')}: ${T.a}</div>`:'';
+  $('#sCtl').innerHTML=TEACH?'':`<button class="btn" data-c="next" ${n>=N?'disabled':''}>${L('Подсказка: следующий шаг','Кеңес: келесі қадам')} (${Math.min(n+1,N)}/${N})</button>`+(ansOn?'':`<button class="btn ghost" data-c="ans">${L('Показать ответ','Жауапты көрсету')}</button>`)+(n<N?`<button class="btn ghost" data-c="all">${L('Всё решение','Толық шешім')}</button>`:'')+`<button class="btn ghost" data-c="new">${L('Новое задание','Жаңа тапсырма')}</button>`;}
+function resetS(){S.shown=0;S.ans=false;S.picks=[];}
+$('#sGen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.gen=b.dataset.g;S.seed=newSeed();resetS();drawSolve();});
+$('#sCtl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const c=b.dataset.c;if(c==='next')S.shown++;else if(c==='ans')S.ans=true;else if(c==='all'){S.shown=99;S.ans=true;}else if(c==='new'){S.seed=newSeed();resetS();}drawSolve();});
+$('#sCheck').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const i=+b.dataset.o;if(!S.picks.includes(i))S.picks.push(i);drawSolve();});
+/* ================= БАНК ЗАДАНИЙ ================= */
+const CATN=()=>({th:L('Теория','Теория'),ohm:L('Закон Ома для полной цепи','Толық тізбек үшін Ом заңы'),work:L('Работа, мощность, теплота','Жұмыс, қуат, жылу'),heat:L('Нагреватели и КПД','Қыздырғыштар және ПӘК'),gtr:L('Электрогитара (СРСП)','Электрогитара (СӨЖ)')});
+
+function mkQ(cat,q,correct,wrongs,ex){const seen=new Set([strip(String(correct))]);const w=[];for(const x of wrongs){const t=strip(String(x));if(!seen.has(t)&&!/NaN|undefined|Infinity/.test(t)){seen.add(t);w.push(x);}if(w.length===3)break;}
+  const opts=shuffle([correct,...w]);return{cat:CATN()[cat],q,opts,ans:opts.indexOf(correct),ex};}
+const fromGen=(cat,keys)=>{const T=GENS[pick(keys)]();return mkQ(cat,T.q,M_(T.a),optList(T).map(M_),T.steps.map(s=>M_(s.mx)).join('<br>'));};
+const THQ=()=>[
+ [L('Формула закона Ома для полной цепи:','Толық тізбек үшін Ом заңының формуласы:'),'I = ℰ/(R + r)',['I = U/R','I = ℰ/R','I = ℰ(R + r)'],L('Формула (30.7).','(30.7) формула.')],
+ [L('Как читается закон Ома для полной цепи?','Толық тізбек үшін Ом заңы қалай оқылады?'),L('сила тока прямо пропорциональна ЭДС и обратно пропорциональна сумме внешнего и внутреннего сопротивлений','ток күші ЭҚК-ке тура пропорционал, ішкі және сыртқы кедергілердің қосындысына кері пропорционал'),[L('сила тока прямо пропорциональна сопротивлению','ток күші кедергіге тура пропорционал'),L('напряжение равно ЭДС при любой нагрузке','кез келген жүктемеде кернеу ЭҚК-ке тең'),L('ток не зависит от внутреннего сопротивления','ток ішкі кедергіге тәуелсіз')],L('§ 30, п. II.','§ 30, II.')],
+ [L('Общее сопротивление полной цепи:','Толық тізбектің жалпы кедергісі:'),'R<sub>0</sub> = R + r',['R<sub>0</sub> = R − r','R<sub>0</sub> = Rr/(R + r)','R<sub>0</sub> = R'],L('Внешняя и внутренняя части соединены последовательно.','Сыртқы және ішкі бөліктер тізбектей жалғанған.')],
+ [L('Работа сторонних сил внутри источника:','Ток көзі ішіндегі бөгде күштердің жұмысы:'),'A<sub>ст</sub> = ℰIt',['A<sub>ст</sub> = I<sup>2</sup>Rt','A<sub>ст</sub> = Ut/I','A<sub>ст</sub> = ℰ/It'],L('Формула (30.6).','(30.6) формула.')],
+ [L('Закон Джоуля — Ленца:','Джоуль — Ленц заңы:'),'Q = I<sup>2</sup>Rt',['Q = IR<sup>2</sup>t','Q = I<sup>2</sup>t/R','Q = IRt<sup>2</sup>'],L('Формула (31.4).','(31.4) формула.')],
+ [L('Кто установил, что количество теплоты пропорционально квадрату силы тока?','Жылу мөлшері ток күшінің квадратына пропорционал екенін кім анықтады?'),L('Дж. Джоуль (1841 г.)','Дж. Джоуль (1841 ж.)'),[L('Г. Ом (1826 г.)','Г. Ом (1826 ж.)'),L('Дж. Уатт','Дж. Уатт'),L('А. Ампер','А. Ампер')],L('Э. Х. Ленц в 1843 г. установил зависимость от сопротивления.','Э. Х. Ленц 1843 ж. кедергіге тәуелділігін анықтады.')],
+ [L('При последовательном соединении нагревателей больше теплоты выделяется в том, у которого…','Қыздырғыштарды тізбектей жалғағанда жылу көбірек … бөлінеді'),L('больше сопротивление','кедергісі үлкен қыздырғышта'),[L('меньше сопротивление','кедергісі кіші қыздырғышта'),L('одинаково в обоих','екеуінде бірдей'),L('больше напряжение источника','ток көзінің кернеуі үлкенде')],L('Ток одинаков, Q = I²Rt.','Ток бірдей, Q = I²Rt.')],
+ [L('При параллельном соединении теплота в каждом нагревателе…','Параллель жалғағанда әр қыздырғыштағы жылу…'),L('обратно пропорциональна его сопротивлению','оның кедергісіне кері пропорционал'),[L('пропорциональна сопротивлению','кедергіге пропорционал'),L('одинакова','бірдей'),L('не зависит от напряжения','кернеуге тәуелсіз')],L('Q = U²t/R (31.6).','Q = U²t/R (31.6).')],
+ [L('Единица мощности в СИ:','ХБ жүйесіндегі қуат бірлігі:'),L('ватт (1 Вт = 1 Дж/с)','ватт (1 Вт = 1 Дж/с)'),[L('джоуль','джоуль'),L('вольт-ампер-час','вольт-ампер-сағат'),L('киловатт-час','киловатт-сағат')],L('Названа в честь Джеймса Уатта.','Джеймс Уаттың құрметіне аталған.')],
+ [L('Безопасное для человека напряжение в сырых помещениях:','Ылғалды бөлмелерде адам үшін қауіпсіз кернеу:'),L('до 12 В','12 В-ға дейін'),[L('до 36 В','36 В-ға дейін'),L('до 220 В','220 В-ға дейін'),L('до 110 В','110 В-ға дейін')],L('В сухом помещении — до 36 В.','Құрғақ бөлмеде — 36 В-ға дейін.')],
+ [L('Для чего в цепь включают плавкие предохранители?','Тізбекке балқымалы сақтандырғыштарды не үшін қосады?'),L('для защиты от последствий короткого замыкания','қысқа тұйықталудың салдарынан қорғау үшін'),[L('для увеличения мощности','қуатты арттыру үшін'),L('для измерения тока','токты өлшеу үшін'),L('для повышения напряжения','кернеуді арттыру үшін')],L('Тонкая проволока быстро перегорает и размыкает цепь.','Жіңішке сым тез күйіп, тізбекті ажыратады.')],
+];
+const GEN={th:()=>{const[q,a,w,ex]=pick(THQ());return mkQ('th',q,a,w,ex);},ohm:()=>fromGen('ohm',['full','full','short']),work:()=>fromGen('work',['joule','power','kettle']),heat:()=>fromGen('heat',['serpar','eff']),gtr:()=>fromGen('gtr',['guitar'])};
+
+const build=rec=>withSeed(rec.seed,()=>GEN[rec.cat==='all'?pick(Object.keys(GEN)):rec.cat]());
+
+function renderQ(box,q,chosen,{onAnswer,nextLabel,onNext}){
+  box.innerHTML=`<div class="qcard"><div class="qcat">${q.cat}</div><div class="qtext">${q.q}</div><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-o="${i}"><span class="k">${LET[i]}</span><span>${o}</span></button>`).join('')}</div><div class="fb"></div></div>`;
+  const btns=[...box.querySelectorAll('.opt')];
+  const showFb=(i,focus)=>{const ok=i===q.ans;btns.forEach(x=>{x.disabled=true;});btns[q.ans].classList.add('right');if(!ok)btns[i].classList.add('wrong');
+    const fb=box.querySelector('.fb');fb.innerHTML=`<div class="expl ${ok?'ok':'no'}"><b>${ok?L('Верно!','Дұрыс!'):L('Неверно. Правильный ответ: ','Қате. Дұрыс жауап: ')+LET[q.ans]}</b>${q.ex}</div>`;
+    const nb=document.createElement('button');nb.className='btn';nb.textContent=nextLabel();nb.style.marginTop='14px';nb.addEventListener('click',onNext);fb.appendChild(nb);if(focus)nb.focus({preventScroll:true});};
+  if(chosen!=null)showFb(chosen,false);
+  btns.forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.o;showFb(i,true);onAnswer(i===q.ans,i);}));
+}
+const T={cat:'all',done:0,ok:0,streak:0,best:0,rec:null,chosen:null};
+try{T.best=+localStorage.getItem('ohp-best')||0;}catch(e){}
+function renderTrCat(){const C_=[['all',L('Все темы','Барлық тақырыптар')],...Object.entries(CATN())];$('#trCat').innerHTML=C_.map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===T.cat}">${l}</button>`).join('');}
+$('#trCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.cat=b.dataset.c;[...$('#trCat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));nextTrain();});
+function stats(){$('#sDone').textContent=T.done;$('#sOk').textContent=T.ok;$('#sStreak').textContent=T.streak;$('#sBest').textContent=T.best;}
+function drawTrain(){renderQ($('#trBox'),build(T.rec),T.chosen,{nextLabel:()=>L('Следующее задание','Келесі тапсырма'),onNext:nextTrain,onAnswer:(ok,i)=>{T.chosen=i;T.done++;if(ok){T.ok++;T.streak++;if(T.streak>T.best){T.best=T.streak;try{localStorage.setItem('ohp-best',T.best);}catch(e){}}}else T.streak=0;stats();}});}
+function nextTrain(){T.rec={cat:T.cat,seed:newSeed()};T.chosen=null;drawTrain();}
+const TT={phase:'intro',recs:[],i:0,ok:0,chosen:[]};
+function drawTest(){if(TT.phase==='intro')testIntro();else if(TT.phase==='q')testStep();else testEnd();}
+function testIntro(){let best=null;try{best=localStorage.getItem('ohp-test');}catch(e){}
+  $('#testBox').innerHTML=`<div class="qcard"><h2>${L('Итоговый тест','Қорытынды тест')}</h2><p>${L('10 заданий: теория, закон Ома для полной цепи и короткое замыкание, работа, мощность и закон Джоуля — Ленца, нагреватели и КПД, электрогитара. После каждого ответа — разбор, в конце — итог и список ошибок.','10 тапсырма: теория, толық тізбек үшін Ом заңы және қысқа тұйықталу, жұмыс, қуат және Джоуль — Ленц заңы, қыздырғыштар және ПӘК, электрогитара. Әр жауаптан кейін талдау, соңында қорытынды және қателер тізімі.')}</p>
+    ${best!==null?`<p class="stat">${L('Ваш лучший результат','Ең жақсы нәтижеңіз')}: <b>${best} / 10</b></p>`:''}<button class="btn" id="tStart">${L('Начать тест','Тестті бастау')}</button></div>`;
+  $('#tStart').addEventListener('click',startTest);}
+function startTest(){TT.recs=shuffle(['th','th','ohm','ohm','ohm','work','work','heat','heat','gtr']).map(c=>({cat:c,seed:newSeed()}));TT.i=0;TT.ok=0;TT.chosen=[];TT.phase='q';testStep();}
+function testStep(){const q=build(TT.recs[TT.i]),box=$('#testBox'),ch=TT.chosen[TT.i];
+  box.innerHTML=`<div class="row" style="margin-bottom:10px"><span class="stat">${L('Задание','Тапсырма')} <b>${TT.i+1}</b> / 10</span><span class="stat">${L('Верно','Дұрыс')}: <b id="tOk">${TT.ok}</b></span></div><div class="progress" style="margin-bottom:16px"><i style="width:${(TT.i+(ch!=null?1:0))*10}%"></i></div><div id="tQ"></div>`;
+  renderQ($('#tQ'),q,ch,{nextLabel:()=>TT.i<9?L('Дальше','Әрі қарай'):L('Показать результат','Нәтижені көрсету'),onNext:()=>{TT.i++;if(TT.i<10)testStep();else{TT.phase='end';testEnd();}},
+    onAnswer:(ok,i)=>{TT.chosen[TT.i]=i;if(ok)TT.ok++;box.querySelector('.progress i').style.width=(TT.i+1)*10+'%';$('#tOk').textContent=TT.ok;}});}
+function testEnd(){const s=TT.ok;const msg=s>=9?L('Отлично! Тема усвоена.','Өте жақсы! Тақырып меңгерілді.'):s>=7?L('Хорошо. Повторите задания, где были ошибки.','Жақсы. Қате жіберген тапсырмаларды қайталаңыз.'):s>=5?L('Неплохо, но стоит потренироваться ещё.','Жаман емес, бірақ тағы жаттығу керек.'):L('Вернитесь к теории и модели, затем потренируйтесь ещё.','Теория мен модельге қайта оралып, сосын тағы жаттығыңыз.');
+  try{const prev=localStorage.getItem('ohp-test');if(prev===null||s>+prev)localStorage.setItem('ohp-test',s);}catch(e){}
+  const wrong=TT.recs.map((r,i)=>({q:build(r),c:TT.chosen[i]})).filter(x=>x.c!==x.q.ans);
+  $('#testBox').innerHTML=`<div class="qcard"><div class="qcat">${L('Результат','Нәтиже')}</div><div class="score">${s} <span style="font-size:1.4rem;color:var(--muted)">/ 10</span></div><p>${msg}</p>
+    ${wrong.length?`<h3>${L('Разбор ошибок','Қателерді талдау')}</h3><div class="review">${wrong.map(({q})=>`<div><span class="qcat">${q.cat}</span><span>${q.q}</span><span>${L('Ответ','Жауабы')}: ${q.opts[q.ans]}</span><span style="color:var(--muted)">${q.ex}</span></div>`).join('')}</div>`:''}
+    <div class="row"><button class="btn" id="tAgain">${L('Пройти ещё раз','Қайта тапсыру')}</button><button class="btn ghost" id="tTrain">${L('Перейти в тренажёр','Жаттықтырғышқа өту')}</button></div></div>`;
+  $('#tAgain').addEventListener('click',startTest);$('#tTrain').addEventListener('click',()=>showTab('train'));}
+/* ================= переключатели ================= */
+function renderAll(){applyUI();renderTheory();drawModel();renderConst();drawSolve();renderTrCat();stats();drawTrain();drawTest();}
+$('#langSw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.lang===LANG)return;LANG=b.dataset.lang;try{localStorage.setItem('ohp-lang',LANG);}catch(e){}renderAll();});
+function setSize(px){document.documentElement.style.fontSize=px+'px';[...$('#sizeSw').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sz===px));}
+$('#sizeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const px=+b.dataset.sz;setSize(px);try{localStorage.setItem('ohp-size',px);}catch(e){}});
+(function(){let px=22;try{const v=+localStorage.getItem('ohp-size');if([16,22,28].includes(v))px=v;}catch(e){}setSize(px);})();
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function syncTheme(){const t=document.documentElement.dataset.theme||(mq.matches?'dark':'light');[...$('#themeSw').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));}
+$('#themeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem('ohp-theme',b.dataset.th);}catch(e){}syncTheme();});
+try{const t=localStorage.getItem('ohp-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}
+mq.addEventListener('change',syncTheme);new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+S.seed=newSeed();T.rec={cat:'all',seed:newSeed()};
+renderAll();syncTheme();
+(function(){const h=location.hash.slice(1);let t=TABS.includes(h)?h:null;if(!t){try{const s=localStorage.getItem('ohp-tab');if(TABS.includes(s))t=s;}catch(e){}}showTab(t||'theory');})();
+</script>
+<style>
+#penCv{position:fixed;inset:0;width:100vw;height:100vh;z-index:900;pointer-events:none;touch-action:auto}
+#penCv.on{pointer-events:auto;touch-action:none;cursor:crosshair}
+#penCv.on.er{cursor:cell}
+#penCv.on.ln{cursor:copy}
+#penBar{position:fixed;right:18px;bottom:18px;z-index:901;display:flex;align-items:center;gap:6px;padding:8px;border-radius:40px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 24px rgba(10,20,50,.18);font-family:'PT Sans',Arial,sans-serif}
+#penBar button{all:unset;box-sizing:border-box;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:background .15s}
+#penBar button:hover{background:var(--accent-soft)}
+#penBar button[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 0 0 0 3px var(--accent)}
+#penBar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#penBar svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#penBar .sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
+#penBar .wd{background:var(--ink);border-radius:50%}
+#penBar .sep{width:1px;height:36px;background:var(--line);margin:0 4px}
+#penBar .tools{display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#penBar.open .tools{display:flex}
+#penMain{background:var(--accent)!important;color:#fff!important;width:62px!important;height:62px!important}
+#penBar.open #penMain{background:var(--c2,#c2410c)!important}
+@media (max-width:900px){#penBar{max-width:calc(100vw - 36px);border-radius:24px}#penBar button{width:46px;height:46px}}
+</style>
+<canvas id="penCv"></canvas>
+<div id="penBar">
+  <div class="tools">
+    <button data-pc="ink" class="pc"><span class="sw"></span></button>
+    <button data-pc="red" class="pc"><span class="sw"></span></button>
+    <button data-pc="blue" class="pc"><span class="sw"></span></button>
+    <button data-pc="green" class="pc"><span class="sw"></span></button>
+    <button data-pc="orange" class="pc"><span class="sw"></span></button>
+    <button data-pc="violet" class="pc"><span class="sw"></span></button>
+    <span class="sep"></span>
+    <button data-pw="3" class="pw"><span class="wd" style="width:6px;height:6px"></span></button>
+    <button data-pw="6" class="pw"><span class="wd" style="width:11px;height:11px"></span></button>
+    <button data-pw="12" class="pw"><span class="wd" style="width:18px;height:18px"></span></button>
+    <span class="sep"></span>
+    <button id="penCirc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 12h8"/></svg></button>
+    <button id="penLine"><svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg></button>
+    <button id="penEr"><svg viewBox="0 0 24 24"><path d="M7 21h12"/><path d="M5.5 15.5 14 7l5 5-8.5 8.5H7.5z"/><path d="M9.5 11.5l5 5"/></svg></button>
+    <button id="penUndo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button id="penClr"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>
+    <span class="sep"></span>
+  </div>
+  <button id="penMain" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg></button>
+</div>
+<script>
+(function(){
+  const cv=document.getElementById('penCv'),bar=document.getElementById('penBar'),ctx=cv.getContext('2d');
+  const LNG=()=>(typeof LANG!=='undefined'&&LANG==='kz')?1:0;
+  const TIP={penMain:['Ручка: рисовать на экране (Esc — выключить)','Қалам: экранға жазу (Esc — өшіру)'],penEr:['Ластик','Өшіргіш'],penLine:['Прямая линия (линейка): потяните от начала к концу','Түзу сызық (сызғыш): басынан соңына дейін тартыңыз'],penCirc:['Окружность (циркуль): нажмите в центре и потяните до нужного радиуса','Шеңбер (циркуль): центрін басып, қажетті радиусқа дейін тартыңыз'],penUndo:['Отменить последнее','Соңғысын болдырмау'],penClr:['Стереть всё на этой вкладке','Осы беттегінің бәрін өшіру'],
+    ink:['Чёрный','Қара'],red:['Красный','Қызыл'],blue:['Синий','Көк'],green:['Зелёный','Жасыл'],orange:['Оранжевый','Қызғылт сары'],violet:['Фиолетовый','Күлгін'],w3:['Тонкая линия','Жіңішке сызық'],w6:['Средняя линия','Орташа сызық'],w12:['Толстая линия','Жуан сызық']};
+  const COL={ink:['#1c2746','#f1f4fb'],red:['#dc2626','#ff6b6b'],blue:['#2563eb','#7aa2ff'],green:['#15803d','#4ade80'],orange:['#ea580c','#fb923c'],violet:['#7c3aed','#c4a5ff']};
+  const mqD=matchMedia('(prefers-color-scheme: dark)');
+  const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mqD.matches;};
+  const st={on:false,color:'red',w:6,er:false,tool:null,pages:{},cleared:{},cur:null};
+  const key=()=>{const t=document.querySelector('[role="tab"][aria-selected="true"]');return t?(t.id||t.dataset.tab||t.textContent):'main';};
+  const list=()=>st.pages[key()]||(st.pages[key()]=[]);
+  let dpr=1;
+  function size(){dpr=Math.min(window.devicePixelRatio||1,2);const w=document.documentElement.clientWidth||innerWidth,h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);redraw();}
+  function stroke(s){if(s.p.length===0)return;ctx.save();ctx.globalCompositeOperation=s.er?'destination-out':'source-over';
+    ctx.strokeStyle=s.er?'#000':COL[s.c][dark()?1:0];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=s.w;ctx.lineCap='round';ctx.lineJoin='round';
+    const ox=scrollX,oy=scrollY,p=s.p;
+    if(s.ci){const r=p.length>1?Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]):0;ctx.beginPath();ctx.arc(p[0][0]-ox,p[0][1]-oy,Math.max(r,1),0,2*Math.PI);ctx.stroke();ctx.beginPath();ctx.arc(p[0][0]-ox,p[0][1]-oy,Math.max(2,s.w/2),0,7);ctx.fill();
+      if(s===st.cur&&p.length>1){ctx.setLineDash([6,6]);ctx.lineWidth=Math.max(1.5,s.w/3);ctx.beginPath();ctx.moveTo(p[0][0]-ox,p[0][1]-oy);ctx.lineTo(p[1][0]-ox,p[1][1]-oy);ctx.stroke();}ctx.restore();return;}
+    if(p.length===1){ctx.beginPath();ctx.arc(p[0][0]-ox,p[0][1]-oy,s.w/2,0,7);ctx.fill();}
+    else{ctx.beginPath();ctx.moveTo(p[0][0]-ox,p[0][1]-oy);for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;ctx.quadraticCurveTo(p[i][0]-ox,p[i][1]-oy,mx-ox,my-oy);}
+      const l=p[p.length-1];ctx.lineTo(l[0]-ox,l[1]-oy);ctx.stroke();}
+    ctx.restore();}
+  function redraw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);list().forEach(stroke);if(st.cur)stroke(st.cur);}
+  function tips(){const l=LNG();bar.querySelectorAll('button').forEach(b=>{const k=b.id||(b.dataset.pc)||('w'+b.dataset.pw);const t=TIP[k];if(t){b.title=t[l];b.setAttribute('aria-label',t[l]);}});}
+  function ui(){bar.classList.toggle('open',st.on);cv.classList.toggle('on',st.on);cv.classList.toggle('er',st.er);
+    document.getElementById('penMain').setAttribute('aria-pressed',st.on);
+    bar.querySelectorAll('.pc').forEach(b=>{b.setAttribute('aria-pressed',!st.er&&b.dataset.pc===st.color);b.firstElementChild.style.background=COL[b.dataset.pc][dark()?1:0];});
+    bar.querySelectorAll('.pw').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pw===st.w));
+    document.getElementById('penEr').setAttribute('aria-pressed',st.er);document.getElementById('penLine').setAttribute('aria-pressed',st.tool==='line'&&!st.er);document.getElementById('penCirc').setAttribute('aria-pressed',st.tool==='circ'&&!st.er);cv.classList.toggle('ln',!!st.tool&&!st.er);tips();}
+  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='penMain'){st.on=!st.on;}
+    else if(b.dataset.pc){st.color=b.dataset.pc;st.er=false;}
+    else if(b.dataset.pw){st.w=+b.dataset.pw;}
+    else if(b.id==='penEr'){st.er=!st.er;}
+    else if(b.id==='penLine'){st.tool=(st.tool==='line'&&!st.er)?null:'line';st.er=false;}
+    else if(b.id==='penCirc'){st.tool=(st.tool==='circ'&&!st.er)?null:'circ';st.er=false;}
+    else if(b.id==='penUndo'){const L_=list();if(L_.length)L_.pop();else if(st.cleared[key()]){st.pages[key()]=st.cleared[key()];delete st.cleared[key()];}redraw();}
+    else if(b.id==='penClr'){if(list().length){st.cleared[key()]=list();st.pages[key()]=[];}redraw();}
+    ui();});
+  function pt(e){const r=cv.getBoundingClientRect(),w=cv.width/dpr,h=cv.height/dpr;return[(e.clientX-r.left)*(r.width?w/r.width:1)+scrollX,(e.clientY-r.top)*(r.height?h/r.height:1)+scrollY];}
+  let pid=null,penT=0,lastT=0;
+  cv.addEventListener('pointerdown',e=>{if(!st.on)return;e.preventDefault();if(e.pointerType==='pen')penT=performance.now();else if(e.pointerType==='touch'&&performance.now()-penT<1500)return;if(st.cur&&pid!==null&&pid!==e.pointerId)return;if(e.isPrimary===false&&e.pointerType==='touch')return;pid=e.pointerId;lastT=performance.now();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    const er=st.er||e.button===5||(e.buttons&32);
+    st.cur={c:st.color,w:er?Math.max(30,st.w*4):st.w,er,ln:st.tool==='line'&&!er,ci:st.tool==='circ'&&!er,p:[pt(e)]};delete st.cleared[key()];redraw();});
+  cv.addEventListener('pointermove',e=>{if(!st.cur||e.pointerId!==pid)return;if(e.pointerType==='pen')penT=performance.now();if(e.buttons===0&&e.pointerType!=='touch'){end();return;}if(st.cur.ci){st.cur.p=[st.cur.p[0],pt(e)];redraw();return;}if(st.cur.ln){const a=st.cur.p[0];let[b0,b1]=pt(e);const dx=b0-a[0],dy=b1-a[1],L=Math.hypot(dx,dy);if(L>0){const ang=Math.atan2(dy,dx),sn=Math.round(ang/(Math.PI/4))*(Math.PI/4);if(Math.abs(ang-sn)<0.07){b0=a[0]+L*Math.cos(sn);b1=a[1]+L*Math.sin(sn);}}st.cur.p=[a,[b0,b1]];redraw();return;}const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];const now=performance.now(),dt=Math.max(1,now-lastT);lastT=now;(evs.length?evs:[e]).forEach(ev=>{const q=pt(ev),P=st.cur.p,l=P[P.length-1];if(l&&Math.hypot(q[0]-l[0],q[1]-l[1])>Math.max(160,dt*6))return;P.push(q);});redraw();});
+  function end(e){if(!st.cur)return;if(e&&e.pointerId!==undefined&&e.pointerId!==pid)return;list().push(st.cur);st.cur=null;pid=null;redraw();}
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
+  addEventListener('scroll',redraw,{passive:true});addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&st.on){st.on=false;ui();}});
+  new MutationObserver(()=>{redraw();ui();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','lang']});
+  mqD.addEventListener('change',()=>{redraw();ui();});
+  document.querySelectorAll('[role="tab"]').forEach(t=>new MutationObserver(redraw).observe(t,{attributes:true,attributeFilter:['aria-selected']}));
+  document.addEventListener('click',e=>{if(e.target.closest('#langSw,[data-lang]'))setTimeout(tips,0);});
+  size();ui();
+})();
+</script>
+<!--cards-begin-->
+<script>window.CARDS_DATA=[{"t":"match","title":["Величина → формула","Шама → формула"],"pairs":[[["сила тока в полной цепи","толық тізбектегі ток күші"],["I = ℰ/(R + r)","I = ℰ/(R + r)"]],[["напряжение на нагрузке","жүктемедегі кернеу"],["U = IR = ℰ − Ir","U = IR = ℰ − Ir"]],[["работа тока","ток жұмысы"],["A = IUt","A = IUt"]],[["количество теплоты","жылу мөлшері"],["Q = I²Rt","Q = I²Rt"]],[["мощность тока","ток қуаты"],["P = IU","P = IU"]],[["ток короткого замыкания","қысқа тұйықталу тогы"],["I = ℰ/r","I = ℰ/r"]]]},{"t":"match","title":["Величина → единица","Шама → бірлік"],"pairs":[[["ЭДС ℰ","ЭҚК ℰ"],["вольт (В)","вольт (В)"]],[["внутреннее сопротивление r","ішкі кедергі r"],["ом (Ом)","ом (Ом)"]],[["работа и теплота","жұмыс және жылу"],["джоуль (Дж)","джоуль (Дж)"]],[["мощность","қуат"],["ватт (Вт)","ватт (Вт)"]],[["сила тока","ток күші"],["ампер (А)","ампер (А)"]]]},{"t":"order","title":["Вывод закона Ома для полной цепи","Толық тізбек үшін Ом заңын қорыту"],"items":[["общее сопротивление R₀ = R + r","жалпы кедергі R₀ = R + r"],["работа поля A = I²(R + r)t","өріс жұмысы A = I²(R + r)t"],["работа сторонних сил A<sub>ст<\/sub> = ℰIt","бөгде күштер жұмысы A<sub>б<\/sub> = ℰIt"],["приравниваем: I²(R + r)t = ℰIt","теңестіреміз: I²(R + r)t = ℰIt"],["I = ℰ/(R + r)","I = ℰ/(R + r)"]]},{"t":"match","title":["Что меняем → что происходит","Не өзгертеміз → не болады"],"pairs":[[["увеличили R нагрузки","жүктеме R-ін арттырдық"],["ток уменьшился, U на нагрузке выросло","ток азайды, жүктемедегі U өсті"]],[["R → 0","R → 0"],["короткое замыкание, ток наибольший","қысқа тұйықталу, ток ең үлкен"]],[["R = r","R = r"],["полезная мощность наибольшая, КПД 50 %","пайдалы қуат ең үлкен, ПӘК 50 %"]],[["спирали последовательно","спиральдар тізбектей"],["горячее спираль с бо́льшим R","R үлкен спираль ыстығырақ"]],[["спирали параллельно","спиральдар параллель"],["горячее спираль с меньшим R","R кіші спираль ыстығырақ"]]]},{"t":"order","title":["Задача: время нагрева воды чайником","Есеп: шәйнекпен суды қыздыру уақыты"],"items":[["записать P, m, t₁, t₂, c","P, m, t₁, t₂, c жазу"],["найти теплоту Q = cm(t₂ − t₁)","жылуды табу Q = cm(t₂ − t₁)"],["без потерь Q = A = Pt","шығынсыз Q = A = Pt"],["найти время t = Q/P","уақытты табу t = Q/P"],["перевести секунды в минуты","секундты минутқа айналдыру"]]},{"t":"match","title":["Электрогитара → физика (СРСП)","Электрогитара → физика (СӨЖ)"],"pairs":[[["стальная струна","болат ішек"],["колеблется и меняет магнитное поле","тербеліп, магнит өрісін өзгертеді"]],[["катушка звукоснимателя","дыбыс алғыш катушкасы"],["источник ЭДС с внутренним сопротивлением r","ішкі кедергісі r бар ЭҚК көзі"]],[["вход усилителя (1 МОм)","күшейткіш кірісі (1 МОм)"],["внешнее сопротивление R ≫ r","сыртқы кедергі R ≫ r"]],[["регулятор громкости","дыбыс реттегіш"],["меняет внешнее сопротивление","сыртқы кедергіні өзгертеді"]],[["динамик 8 Ом","8 Ом динамик"],["потребитель мощности P = U²/R","қуат тұтынушы P = U²/R"]]]}];</script>
+<script id="cards-links">window.CARDS_LINKS=[[0,2],[0,1,3],[1,4],[3,0],[5]];</script>
+<style id="cards-css">
+.ck-top{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ck-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:1500px}
+.ck-hint{color:var(--muted);font-size:.92rem;line-height:1.5}
+.ck-list{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.ck-it{display:flex;align-items:center;gap:12px;min-height:3em;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--paper);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1.45;font-size:1.02rem;position:relative}
+.ck-it .ck-n{flex:none;width:2em;height:2em;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-family:var(--f-mono,monospace);font-size:.85rem}
+.ck-it .ck-h{flex:none;margin-left:auto;color:var(--muted);font-size:1.3rem;line-height:1}
+.ck-it.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ck-it.drag{opacity:.35}
+.ck-it.ok{border-color:var(--ok);background:var(--ok-soft)}
+.ck-it.no{border-color:var(--bad);background:var(--bad-soft)}
+.ck-ghost{position:fixed;z-index:950;pointer-events:none;opacity:.92;box-shadow:0 10px 30px rgba(10,20,50,.3);transform:rotate(-1.5deg);cursor:grabbing}
+.ck-mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:800px){.ck-mgrid{grid-template-columns:1fr}}
+.ck-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:stretch}
+.ck-term{display:flex;align-items:center;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-weight:700;line-height:1.45;min-height:3em}
+.ck-slot{min-height:3.2em;border:2px dashed var(--line);border-radius:12px;padding:4px;display:flex;align-items:stretch}
+.ck-slot.ov,.ck-pool.ov{border-color:var(--accent);background:var(--accent-soft)}
+.ck-slot>.ck-it{flex:1;margin:0}
+.ck-slot.ok{border-style:solid;border-color:var(--ok)}.ck-slot.no{border-style:solid;border-color:var(--bad)}
+.ck-pool{display:flex;flex-direction:column;gap:10px;min-height:5em;border:2px dashed transparent;border-radius:12px;padding:4px}
+.ck-pt{font-size:.8rem;font-weight:700;color:var(--muted)}
+.ck-btns{display:flex;flex-wrap:wrap;gap:10px}
+.ckfig{display:block;width:100%;max-width:240px;height:auto;margin:0 auto}
+.ck-it .ckfig{max-width:170px;pointer-events:none}
+.ck-term:has(.ckfig){background:var(--surface);border:1px solid var(--line);justify-content:center;padding:6px}
+.ck-hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:stretch}
+.ck-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ck-col .ck-term{flex:1;justify-content:center;padding:6px}
+.ck-col .ck-slot{min-height:5.2em}
+.ck-col .ck-slot>.ck-it,.ck-pool.h>.ck-it{font-size:.9rem;padding:8px 10px;gap:8px}
+.ck-pool.h{flex-direction:row;flex-wrap:wrap;margin-top:6px;border-color:var(--line);min-height:4em}
+.ck-pool.h>.ck-it{flex:1 1 210px;max-width:340px}
+.ck-col .ckfig{max-width:210px}
+.ck-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:12px 14px;border:2px dashed var(--accent);border-radius:14px;background:var(--accent-soft)}
+.ck-lt{font-weight:700;color:var(--accent);margin-right:4px}
+.ck-lb{font:inherit;font-weight:700;font-size:.92rem;border:0;border-radius:999px;padding:8px 16px;background:var(--accent);color:#fff;cursor:pointer;transition:transform .15s,box-shadow .2s;line-height:1.3;text-align:left}
+.ck-lb:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+:root[data-theme="dark"] .ck-lb{color:#062421}
+.ck-fb{font-weight:700;border-radius:10px;padding:10px 14px}
+.ck-fb.ok{background:var(--ok-soft);color:var(--ok)}.ck-fb.no{background:var(--bad-soft);color:var(--bad)}
+</style>
+<script id="cards-js">
+(function(){
+  const DATA=window.CARDS_DATA||[];if(!DATA.length)return;
+  const lang=()=>(typeof LANG!=='undefined'&&LANG==='kz')?1:0;
+  const T=v=>Array.isArray(v)?v[lang()]:v;
+  const U=k=>({tab:['Карточки','Карточкалар'],ord:['Порядок','Реттілік'],mat:['Соответствие','Сәйкестік'],
+    oh:['Перетащите карточки так, чтобы они стояли в правильном порядке (сверху вниз). Можно и без перетаскивания: нажмите на одну карточку, затем на другую — они поменяются местами.','Карточкаларды дұрыс ретпен (жоғарыдан төмен) орналастырыңыз. Сүйремей-ақ болады: бір карточканы, сосын екіншісін басыңыз — олар орын ауыстырады.'],
+    mh:['Перетащите карточку справа в пустую ячейку напротив подходящего понятия. Можно и нажатием: выберите карточку, затем ячейку.','Оң жақтағы карточканы сәйкес ұғымның қарсысындағы бос ұяшыққа сүйреңіз. Басу арқылы да болады: карточканы, сосын ұяшықты таңдаңыз.'],
+    mhh:['Перетащите подпись снизу в ячейку под подходящим рисунком. Можно и нажатием: выберите подпись, затем ячейку.','Төмендегі жазуды сәйкес суреттің астындағы ұяшыққа сүйреңіз. Басу арқылы да болады: жазуды, сосын ұяшықты таңдаңыз.'],fix:['Закрепить на карточках:','Карточкалармен бекіту:'],pool:['Карточки','Карточкалар'],check:['Проверить','Тексеру'],show:['Показать ответ','Жауапты көрсету'],mix:['Перемешать','Араластыру'],
+    all:['Всё верно! Молодцы!','Бәрі дұрыс! Жарайсыңдар!'],part:['Верно: ','Дұрыс: '],fill:['Заполните все ячейки.','Барлық ұяшықты толтырыңыз.']}[k][lang()]);
+  const $=s=>document.querySelector(s);
+  const nav=document.querySelector('nav.tabs'),main=document.querySelector('main');if(!nav||!main)return;
+  const tb=document.createElement('button');tb.setAttribute('role','tab');tb.id='t-cards';tb.dataset.tab='cards';tb.setAttribute('aria-selected','false');
+  const testTab=nav.querySelector('#t-test');nav.insertBefore(tb,testTab||null);
+  const pane=document.createElement('div');pane.id='p-cards';pane.className='pane';pane.hidden=true;main.appendChild(pane);
+  const show=on=>{if(on){main.querySelectorAll(':scope > [id^="p-"]').forEach(p=>{if(p!==pane)p.hidden=true;});nav.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b===tb));}pane.hidden=!on;if(!on)tb.setAttribute('aria-selected','false');};
+  nav.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(!b)return;show(b===tb);});
+  let cur=0;const st={};
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  function state(i){const d=DATA[i];if(st[i])return st[i];const n=d.t==='order'?d.items.length:d.pairs.length;let p;do{p=shuffle([...Array(n).keys()]);}while(n>1&&p.every((v,k)=>v===k));
+    return st[i]=d.t==='order'?{ord:p}:{slot:Array(n).fill(-1),pool:p};}
+  function render(){tb.textContent=U('tab');let no=0,nm=0;
+    pane.innerHTML=`<div class="ck-top">${DATA.map((d,i)=>`<button class="${''}" data-ck="${i}" aria-pressed="${i===cur}">${d.t==='order'?U('ord')+' '+(++no):U('mat')+' '+(++nm)}</button>`).join('')}</div><div class="ck-card" id="ckBox"></div>`;
+    pane.querySelector('.ck-top').classList.add('seg');pane.querySelectorAll('[data-ck]').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.ck;render();}));draw();}
+  function btns(){return `<div class="ck-btns"><button class="btn" data-a="check">${U('check')}</button><button class="btn ghost" data-a="show">${U('show')}</button><button class="btn ghost" data-a="mix">${U('mix')}</button></div><div id="ckFb"></div>`;}
+  const item=(html,i,num)=>`<div class="ck-it" data-i="${i}">${num!=null?`<span class="ck-n">${num}</span>`:''}<span>${html}</span><span class="ck-h">⠿</span></div>`;
+  function draw(){const d=DATA[cur],s=state(cur),box=$('#ckBox');
+    if(d.t==='order'){box.innerHTML=`<h3>${T(d.title)}</h3><p class="ck-hint">${T(d.hint)||U('oh')}</p><div class="ck-list" id="ckL">${s.ord.map((k,j)=>item(T(d.items[k]),k,j+1)).join('')}</div>${btns()}`;}
+    else if(d.lay==='h'){box.innerHTML=`<h3>${T(d.title)}</h3><p class="ck-hint">${T(d.hint)||U('mhh')}</p><div class="ck-hgrid">${d.pairs.map((p,k)=>`<div class="ck-col"><div class="ck-term">${T(p[0])}</div><div class="ck-slot" data-s="${k}">${s.slot[k]>=0?item(T(d.pairs[s.slot[k]][1]),s.slot[k]):''}</div></div>`).join('')}</div><div class="ck-pt">${U('pool')}</div><div class="ck-pool h" id="ckP">${s.pool.map(k=>item(T(d.pairs[k][1]),k)).join('')}</div>${btns()}`;}
+    else{box.innerHTML=`<h3>${T(d.title)}</h3><p class="ck-hint">${T(d.hint)||U('mh')}</p><div class="ck-mgrid"><div style="display:flex;flex-direction:column;gap:10px">${d.pairs.map((p,k)=>`<div class="ck-row"><div class="ck-term">${T(p[0])}</div><div class="ck-slot" data-s="${k}">${s.slot[k]>=0?item(T(d.pairs[s.slot[k]][1]),s.slot[k]):''}</div></div>`).join('')}</div><div><div class="ck-pt">${U('pool')}</div><div class="ck-pool" id="ckP">${s.pool.map(k=>item(T(d.pairs[k][1]),k)).join('')}</div></div></div>${btns()}`;}
+    box.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.a)));bind();}
+  function readState(){const d=DATA[cur],s=state(cur);if(d.t==='order'){s.ord=[...$('#ckL').children].map(e=>+e.dataset.i);}else{s.slot=[...pane.querySelectorAll('.ck-slot')].map(sl=>{const c=sl.querySelector('.ck-it');return c?+c.dataset.i:-1;});s.pool=[...$('#ckP').children].map(e=>+e.dataset.i);}}
+  function act(a){const d=DATA[cur],s=state(cur),n=d.t==='order'?d.items.length:d.pairs.length;
+    if(a==='mix'){delete st[cur];draw();return;}
+    if(a==='show'){if(d.t==='order')s.ord=[...Array(n).keys()];else{s.slot=[...Array(n).keys()];s.pool=[];}draw();act('check');return;}
+    readState();let ok=0;
+    if(d.t==='order'){[...$('#ckL').children].forEach((e,j)=>{const g=+e.dataset.i===j;ok+=g;e.classList.toggle('ok',g);e.classList.toggle('no',!g);e.querySelector('.ck-n').textContent=j+1;});}
+    else{if(s.slot.some(v=>v<0)){$('#ckFb').innerHTML=`<div class="ck-fb no">${U('fill')}</div>`;return;}pane.querySelectorAll('.ck-slot').forEach((sl,k)=>{const g=s.slot[k]===k;ok+=g;sl.classList.toggle('ok',g);sl.classList.toggle('no',!g);const c=sl.querySelector('.ck-it');c.classList.toggle('ok',g);c.classList.toggle('no',!g);});}
+    $('#ckFb').innerHTML=ok===n?`<div class="ck-fb ok">${U('all')}</div>`:`<div class="ck-fb no">${U('part')}${ok} / ${n}</div>`;}
+  function clearMarks(){pane.querySelectorAll('.ok,.no').forEach(e=>e.classList.remove('ok','no'));const f=$('#ckFb');if(f)f.innerHTML='';}
+  let sel=null;
+  function bind(){sel=null;pane.querySelectorAll('#ckBox .ck-it').forEach(c=>c.addEventListener('pointerdown',down));
+    pane.querySelectorAll('.ck-slot,#ckP').forEach(z=>z.addEventListener('click',e=>{if(!sel||e.target.closest('.ck-it'))return;place(sel,z);sel.classList.remove('sel');sel=null;}));}
+  function renum(){const l=$('#ckL');if(l)[...l.children].forEach((e,j)=>{const n=e.querySelector('.ck-n');if(n)n.textContent=j+1;});}
+  function place(card,zone){const from=card.parentNode;if(zone===from)return;if(zone.classList.contains('ck-slot')){const old=zone.querySelector('.ck-it');if(old&&old!==card){if(from.classList.contains('ck-slot'))from.appendChild(old);else $('#ckP').appendChild(old);}}zone.appendChild(card);clearMarks();readState();}
+  function swap(a,b){const pa=a.parentNode,pb=b.parentNode,na=a.nextSibling===b?a:a.nextSibling;pb.insertBefore(a,b);pa.insertBefore(b,na);}
+  function down(e){if(e.button>0)return;const card=e.currentTarget;e.preventDefault();const sx=e.clientX,sy=e.clientY;let ghost=null,moved=false;const r=card.getBoundingClientRect();const ox=sx-r.left,oy=sy-r.top;const isOrd=!!card.closest('#ckL');let over=null;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<7)return;
+      if(!moved){moved=true;ghost=card.cloneNode(true);ghost.classList.add('ck-ghost');ghost.classList.remove('sel');ghost.style.width=r.width+'px';document.body.appendChild(ghost);card.classList.add('drag');}
+      ghost.style.left=(ev.clientX-ox)+'px';ghost.style.top=(ev.clientY-oy)+'px';
+      if(isOrd){const l=$('#ckL');const sib=[...l.children].filter(x=>x!==card);let ref=null;for(const s of sib){const b=s.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){ref=s;break;}}if(ref!==card.nextSibling)l.insertBefore(card,ref);renum();}
+      else{const el=document.elementFromPoint(ev.clientX,ev.clientY);const z=el&&el.closest('.ck-slot,#ckP');if(over&&over!==z)over.classList.remove('ov');over=z;if(z)z.classList.add('ov');}
+      const vh=innerHeight;if(ev.clientY<60)scrollBy(0,-12);else if(ev.clientY>vh-60)scrollBy(0,12);};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      if(ghost)ghost.remove();card.classList.remove('drag');if(over)over.classList.remove('ov');
+      if(!moved){ // нажатие: выбрать / поменять местами / поставить
+        if(sel&&sel!==card){if(isOrd||sel.closest('#ckL'))swap(sel,card);else{const za=sel.parentNode,zb=card.parentNode;if(za!==zb){zb.classList.contains('ck-slot')?place(sel,zb):place(card,za);}}sel.classList.remove('sel');sel=null;clearMarks();renum();readState();}
+        else if(sel===card){card.classList.remove('sel');sel=null;}else{sel=card;card.classList.add('sel');}return;}
+      if(isOrd){clearMarks();readState();return;}
+      if(over)place(card,over);};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
+  render();
+  window.ckOpen=i=>{cur=i;render();tb.click();setTimeout(()=>{const n=document.querySelector('nav.tabs');scrollTo({top:Math.max(0,pane.getBoundingClientRect().top+scrollY-(n?n.offsetHeight:0)-10),behavior:'smooth'});},60);};
+  function links(){const LK=window.CARDS_LINKS,box=document.getElementById('theoryBox');if(!LK||!box)return;
+    box.querySelectorAll(':scope>.card').forEach((c,ci)=>{const ids=LK[ci];if(!ids||!ids.length||c.querySelector('.ck-links'))return;const host=c.querySelector('.stack')||c;
+      const d=document.createElement('div');d.className='ck-links';d.innerHTML=`<span class="ck-lt">${U('fix')}</span>`+ids.filter(i=>DATA[i]).map(i=>`<button class="ck-lb" data-ck="${i}">${T(DATA[i].title)} →</button>`).join('');
+      d.addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)window.ckOpen(+b.dataset.ck);});host.appendChild(d);});}
+  function mk(ids){const d=document.createElement('div');d.className='ck-links';d.innerHTML=`<span class="ck-lt">${U('fix')}</span>`+ids.filter(i=>DATA[i]).map(i=>`<button class="ck-lb" data-ck="${i}">${T(DATA[i].title)} →</button>`).join('');d.addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)window.ckOpen(+b.dataset.ck);});return d;}
+  function plinks(){const PL=window.CARDS_PANE_LINKS;if(!PL)return;for(const id in PL){const p=document.getElementById(id);if(!p)continue;const old=p.querySelector(':scope>.ck-links');if(old&&old.dataset.l===lang()+'')continue;if(old)old.remove();const d=mk(PL[id]);d.dataset.l=lang();d.style.marginTop='18px';p.appendChild(d);}}
+  const tbx=document.getElementById('theoryBox');if(tbx){new MutationObserver(links).observe(tbx,{childList:true});links();}
+  if(window.CARDS_PANE_LINKS){for(const id in window.CARDS_PANE_LINKS){const p=document.getElementById(id);if(p)new MutationObserver(plinks).observe(p,{childList:true});}plinks();document.addEventListener('click',e=>{if(e.target.closest('#langSw'))setTimeout(plinks,0);});}
+  document.addEventListener('click',e=>{if(e.target.closest('#langSw'))setTimeout(render,0);});
+})();
+</script>
+<!--cards-end-->
+<style id="ui-polish">
+/* ===== Улучшенное оформление: крупный текст, понятные кнопки, плавные эффекты ===== */
+:root{--r-card:18px;--r-btn:12px;--sh-1:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.07);--sh-2:0 8px 28px rgba(16,24,40,.14);--ease:cubic-bezier(.2,.7,.2,1)}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;line-height:1.65}
+::selection{background:var(--accent-soft);color:var(--ink)}
+/* текст */
+.card p,.card li,.ex,.note,.defn,.know,.tip,.qbox{font-size:1.06rem;line-height:1.72}
+.card p,.card li{max-width:72ch}
+h1{letter-spacing:-.01em}
+h2{font-size:1.65rem;line-height:1.25;margin-bottom:.15em}
+h3{font-size:1.3rem;line-height:1.3}
+.lbl,.cap{font-size:.84rem}
+.lead{font-size:1.05rem;line-height:1.65}
+.qtext{font-size:1.3rem;line-height:1.65}
+.steps .why{font-size:1rem}
+.steps .mx{font-size:1.28rem}
+/* карточки */
+.card,.qcard,.ck-card{border-radius:var(--r-card);box-shadow:var(--sh-1);transition:box-shadow .3s var(--ease),border-color .3s}
+.card:hover,.qcard:hover{box-shadow:var(--sh-2)}
+.paper-grid{border-radius:14px}
+.defn,.note,.know,.tip,.answer,.expl{border-radius:14px}
+/* кнопки */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:2.8em;padding:.55em 1.25em;border-radius:var(--r-btn);font-size:1rem;letter-spacing:.01em;
+  box-shadow:0 2px 0 rgba(0,0,0,.08),0 4px 14px rgba(45,77,179,.25);transition:transform .18s var(--ease),box-shadow .25s var(--ease),background-color .2s,filter .2s;cursor:pointer;user-select:none}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 4px 0 rgba(0,0,0,.06),0 8px 22px rgba(45,77,179,.3)}
+.btn:active{transform:translateY(1px) scale(.98);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.btn.ghost{background:var(--surface);box-shadow:none;border-width:2px}
+.btn.ghost:hover{background:var(--accent-soft);filter:none;box-shadow:0 4px 14px rgba(45,77,179,.15)}
+.btn[disabled],.btn:disabled{opacity:.45;transform:none;filter:none;box-shadow:none;cursor:default}
+.btn.sm{min-height:2.4em;padding:.4em 1em}
+.seg{gap:8px}
+.seg button,.chip{min-height:2.6em;padding:.45em 1.05em;border-width:1.5px;transition:background-color .22s,color .22s,border-color .22s,transform .18s var(--ease),box-shadow .22s;cursor:pointer}
+.seg button:hover,.chip:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 3px 10px rgba(16,24,40,.08)}
+.seg button[aria-pressed="true"],.chip[aria-pressed="true"]{box-shadow:0 4px 12px rgba(16,24,40,.18)}
+.sw button{min-height:2.3em;padding:6px 14px;transition:background-color .2s,color .2s}
+.sw button:hover:not([aria-pressed="true"]){background:var(--accent-soft);color:var(--ink)}
+/* вкладки */
+nav.tabs{gap:2px;padding-top:4px}
+nav.tabs button{font-size:1.04rem;padding:14px 18px 12px;border-radius:12px 12px 0 0;transition:color .2s,background-color .2s,border-color .3s var(--ease)}
+nav.tabs button:hover{background:var(--accent-soft)}
+nav.tabs button[aria-selected="true"]{border-bottom-width:4px}
+/* варианты ответа */
+.opt{font-size:1.15rem;border-radius:14px;min-height:3.3em;padding:14px 16px;border-width:2px;transition:border-color .2s,background-color .2s,transform .18s var(--ease),box-shadow .2s}
+.opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--sh-1)}
+.opt .k{font-size:.9rem;min-width:1.9em;text-align:center;padding:2px 6px;border-radius:6px;font-weight:700}
+.opt.right .k{background:var(--ok);color:#fff;border-color:var(--ok)}.opt.wrong .k{background:var(--bad);color:#fff;border-color:var(--bad)}
+/* ползунки — крупные, удобные для пальца */
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:34px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent-soft),var(--line))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.sMode input,input[type=checkbox]{width:1.4em;height:1.4em;cursor:pointer}
+/* фокус с клавиатуры */
+button:focus-visible,input:focus-visible,select:focus-visible,.opt:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* плавное появление */
+@keyframes uiIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes uiPop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.pane:not([hidden]){animation:uiIn .4s var(--ease) both}
+.expl,.answer,.ck-fb,#sCheck .fb,.status{animation:uiPop .3s var(--ease) both}
+.steps li{animation:uiIn .35s var(--ease) both}
+.progress>i{transition:width .45s var(--ease)}
+.readout>div{border-radius:12px;transition:border-color .2s}
+.readout .v{font-size:1.32rem}
+/* тонкая полоса прокрутки */
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="solver-layout">
+/* Решатель: узкая колонка с типами задач и справкой (своя прокрутка), широкая зона решения */
+#sGen,#prCat{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+#sGen button,#prCat button{text-align:left;width:100%;border-radius:12px;line-height:1.35}
+@media (min-width:981px){
+  #p-solve>.duo,#p-prob>.duo{grid-template-columns:minmax(250px,330px) minmax(0,1fr)!important;align-items:start;min-height:calc(100vh - 60px)}
+  #p-solve>.duo>.stack:first-child,#p-prob>.duo>.stack:first-child{position:sticky;top:92px;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 8px 2px;scrollbar-width:thin}
+}
+</style>
+<style id="theme-teal">
+/* Тёмная тема: бирюзово-зелёная */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0a1f1e;--surface:#0f2b2a;--ink:#e2f6f2;--muted:#8dbab1;--line:#1f4a47;--grid:rgba(64,224,196,.07);
+  --accent:#2dd4bf;--accent-soft:#123e3a;--margin:#34d399;--ok:#4ade80;--ok-soft:#12392a;--bad:#fb7185;--bad-soft:#3b1d27;
+  --c1:#2dd4bf;--c2:#fbbf24;--c3:#c4b5fd;--c4:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0a1f1e;--surface:#0f2b2a;--ink:#e2f6f2;--muted:#8dbab1;--line:#1f4a47;--grid:rgba(64,224,196,.07);
+  --accent:#2dd4bf;--accent-soft:#123e3a;--margin:#34d399;--ok:#4ade80;--ok-soft:#12392a;--bad:#fb7185;--bad-soft:#3b1d27;
+  --c1:#2dd4bf;--c2:#fbbf24;--c3:#c4b5fd;--c4:#4ade80;color-scheme:dark}
+:root[data-theme="dark"] body{background:radial-gradient(1100px 520px at 0% -8%,rgba(45,212,191,.16),transparent 62%),radial-gradient(900px 500px at 100% 0%,rgba(52,211,153,.10),transparent 60%),var(--paper);background-attachment:fixed}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .qcard,:root[data-theme="dark"] .ck-card{background:linear-gradient(180deg,rgba(45,212,191,.05),rgba(45,212,191,0) 40%),var(--surface);border-color:#1d4744;box-shadow:0 1px 0 rgba(45,212,191,.08) inset,0 8px 26px rgba(0,0,0,.35)}
+:root[data-theme="dark"] nav.tabs{background:rgba(10,31,30,.92);backdrop-filter:blur(8px)}
+:root[data-theme="dark"] nav.tabs button[aria-selected="true"]{color:#5eead4;border-bottom-color:#2dd4bf;text-shadow:0 0 18px rgba(45,212,191,.45)}
+:root[data-theme="dark"] h1 em,:root[data-theme="dark"] h2{color:#5eead4}
+:root[data-theme="dark"] .btn{background:linear-gradient(135deg,#2dd4bf,#34d399);color:#062421;box-shadow:0 2px 0 rgba(0,0,0,.25),0 6px 18px rgba(45,212,191,.28)}
+:root[data-theme="dark"] .btn:hover{box-shadow:0 4px 0 rgba(0,0,0,.2),0 10px 26px rgba(45,212,191,.38)}
+:root[data-theme="dark"] .btn.ghost{background:transparent;color:#5eead4;border-color:#2dd4bf;box-shadow:none}
+:root[data-theme="dark"] .btn.ghost:hover{background:rgba(45,212,191,.12)}
+:root[data-theme="dark"] .seg button[aria-pressed="true"],:root[data-theme="dark"] .chip[aria-pressed="true"],:root[data-theme="dark"] .sw button[aria-pressed="true"]{background:#2dd4bf;color:#062421;border-color:#2dd4bf;box-shadow:0 4px 14px rgba(45,212,191,.3)}
+:root[data-theme="dark"] .seg button:hover,:root[data-theme="dark"] .chip:hover{border-color:#2dd4bf}
+:root[data-theme="dark"] .defn{border-color:#2dd4bf}
+:root[data-theme="dark"] .defn.law,:root[data-theme="dark"] .note,:root[data-theme="dark"] .know{background:rgba(45,212,191,.10)}
+:root[data-theme="dark"] .opt{background:#0c2423}
+:root[data-theme="dark"] .opt:hover:not(:disabled){border-color:#2dd4bf;box-shadow:0 6px 18px rgba(45,212,191,.15)}
+:root[data-theme="dark"] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#2dd4bf,#1f4a47)}
+:root[data-theme="dark"] input[type=range]::-webkit-slider-thumb{background:#5eead4;border-color:#0f2b2a;box-shadow:0 0 0 4px rgba(45,212,191,.25)}
+:root[data-theme="dark"] .progress>i{background:linear-gradient(90deg,#2dd4bf,#4ade80)}
+:root[data-theme="dark"] ::selection{background:rgba(45,212,191,.35)}
+</style>
+<style id="tabs-color">
+/* Вкладки — цветные «кнопки», активная выделена заливкой */
+nav.tabs{gap:6px;padding:10px 2px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;overflow-x:visible}
+nav.tabs button{background:var(--accent-soft);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 13px;font-size:.98rem;font-weight:700;transition:background-color .2s,color .2s,border-color .2s,box-shadow .25s,transform .18s}
+nav.tabs button:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(45,77,179,.35)}
+:root[data-theme="dark"] nav.tabs button{background:rgba(45,212,191,.10);color:#d6f5ef}
+:root[data-theme="dark"] nav.tabs button:hover{border-color:#2dd4bf}
+:root[data-theme="dark"] nav.tabs button[aria-selected="true"]{background:linear-gradient(135deg,#2dd4bf,#34d399);color:#062421;border-color:#2dd4bf;text-shadow:none;box-shadow:0 6px 18px rgba(45,212,191,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.tabs button{background:rgba(45,212,191,.10);color:#d6f5ef}:root:not([data-theme="light"]) nav.tabs button[aria-selected="true"]{background:linear-gradient(135deg,#2dd4bf,#34d399);color:#062421;border-color:#2dd4bf}}
+</style>
+<style id="train-wide">#p-train .qwrap{max-width:none}#trCat{gap:6px}#trCat button{padding:8px 14px;font-size:.92em}</style>
+<style id="tbl-grid">table.cmp{border-collapse:collapse!important;width:100%}table.cmp th,table.cmp td{border:1.5px solid color-mix(in srgb,var(--muted) 45%,transparent)!important;padding:8px 12px!important}table.cmp thead th{background:var(--accent-soft)!important;font-weight:700}table.cmp td:first-child{font-weight:600}table.cmp th:not(:first-child),table.cmp td:not(:first-child){text-align:center}.tbl-wrap{overflow-x:auto}</style>
+</html>
